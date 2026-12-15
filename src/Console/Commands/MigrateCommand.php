@@ -279,6 +279,10 @@ class MigrateCommand extends Command
         $this->newLine();
         $this->components->info("Migrated to [{$plan->to}]. Review it with `git diff`.");
 
+        if ($config !== null && $this->laravel->configurationIsCached()) {
+            $this->components->warn('The configuration is cached, so the application keeps [icons.set] as it was until `php artisan config:cache` runs again.');
+        }
+
         $this->warnings($plan);
 
         return self::SUCCESS;

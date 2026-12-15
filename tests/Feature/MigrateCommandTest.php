@@ -683,6 +683,21 @@ it('makes the target set the application set in its published config', function 
         ->and(config('icons.set'))->toBe('lucide');
 });
 
+it('says the cached configuration keeps the old set until it is cached again', function () {
+    $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
+
+    (new Filesystem)->ensureDirectoryExists($this->workspace().'/config');
+    copy(dirname(__DIR__, 2).'/config/icons.php', $this->workspace().'/config/icons.php');
+
+    app()->useConfigPath($this->workspace().'/config');
+    app()->instance('config_loaded_from_cache', true);
+
+    $this->artisan('icons:migrate', toLucide($project))
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->expectsOutputToContain('The configuration is cached')
+        ->assertSuccessful();
+});
+
 it('says how to make the target set the application set where the config is not published', function () {
     $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
 
