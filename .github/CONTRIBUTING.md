@@ -41,3 +41,13 @@ Run all tests:
 ```bash
 composer test
 ```
+
+## Icon set manifests
+
+`resources/manifests` holds every name the release each set pins draws, and the names those icons used to have. After changing a pin in `config/icons.php`, fetch the new releases and write them again:
+
+```bash
+composer manifests
+```
+
+Commit what it writes. The mapping tests hold every name in `resources/maps/core.php` to these files, so a name the new release dropped fails there.

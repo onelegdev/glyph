@@ -1,6 +1,7 @@
 laravel: '@testbench'
 
 providers:
+  - Onelegdev\Icons\IconsServiceProvider
   # - Workbench\App\Providers\WorkbenchServiceProvider
 
 migrations:

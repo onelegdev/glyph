@@ -163,7 +163,14 @@ it('refuses a set it cannot read', function (mixed $definition, string $message)
     'a repo without a ref' => [['repo' => 'lucide-icons/lucide', 'styles' => ['outline' => [24 => '{name}.svg']]], 'without a [ref]'],
     'a flatten that is not a boolean' => [['flatten' => 'yes', 'styles' => ['outline' => [24 => '{name}.svg']]], 'not true or false'],
     'a path that is not a name' => [['path' => ['icons'], 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [path] that is not a name'],
+    'aliases that are not a path' => [['aliases' => true, 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [aliases] that is not a name'],
+    'aliases that do not place the name' => [['aliases' => 'aliases.json', 'styles' => ['outline' => [24 => '{name}.svg']]], 'reads its aliases from [aliases.json], which does not place the name'],
 ]);
+
+it('reads where a set records the names its icons used to have', function () {
+    expect(IconSet::fromArray('lucide', config('icons.sets.lucide'))->aliases)->toBe('{name}.json')
+        ->and(heroSet()->aliases)->toBeNull();
+});
 
 it('reads a set with no upstream, for --from', function () {
     $set = IconSet::fromArray('drawn', ['styles' => ['outline' => [24 => '{name}.svg']]]);

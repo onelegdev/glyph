@@ -102,6 +102,10 @@
         ],
         "clear": [
             "@php vendor/bin/testbench package:purge-skeleton --ansi"
+        ],
+        "manifests": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d memory_limit=1G vendor/bin/testbench icons:manifests --ansi"
         ]
     },
     "extra": {

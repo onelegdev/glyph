@@ -84,6 +84,11 @@ return [
     | at its last hyphen, for a marker that sits inside the name. `flatten`
     | reads a set that files its drawings in folders its names do not mention.
     |
+    | `aliases` is where a set records the names an icon used to have: a JSON
+    | file beside each drawing with an `aliases` list, the way Lucide keeps
+    | them. They are read into the set's manifest, so an icon referenced by a
+    | name the set has since dropped is still recognised.
+    |
     */
 
     'sets' => [
@@ -110,6 +115,7 @@ return [
             'repo' => 'lucide-icons/lucide',
             'ref' => '1.91.0',
             'path' => 'icons',
+            'aliases' => '{name}.json',
             'notice' => 'Lucide (https://lucide.dev), ISC licensed.',
             'styles' => [
                 'outline' => [
@@ -205,11 +211,14 @@ return [
     | Mapping Overrides
     |--------------------------------------------------------------------------
     |
-    | Rows added to, or replacing rows in, the package's own mapping between
-    | sets. A row is keyed by concept and names the icon each set draws for it.
-    | `null` says a set has nothing for that concept.
+    | Rows added to, or changed in, the package's own mapping between sets. A
+    | row is keyed by concept and names the icon each set draws for it. A row
+    | that exists already keeps the sets this one does not mention. `null`
+    | says a set has nothing for that concept, and a list names the icon to
+    | draw first and then other names the set uses for the same thing.
     |
-    |     'close' => ['hero' => 'x-mark', 'lucide' => 'x'],
+    |     'close' => ['tabler' => 'x'],
+    |     'invoice' => ['hero' => 'document-text', 'lucide' => 'receipt'],
     |
     */
 

@@ -9,6 +9,7 @@ use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use Onelegdev\Icons\Console\Commands\AddCommand;
 use Onelegdev\Icons\Console\Commands\SetsCommand;
+use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\SetRepository;
 use Onelegdev\Icons\Targets\FluxTarget;
 use Onelegdev\Icons\Targets\Target;
@@ -24,6 +25,9 @@ class IconsServiceProvider extends ServiceProvider
 
         $this->app->singleton(SetRepository::class);
         $this->app->singleton(Icons::class);
+
+        // Built on every resolve, so `icons.map` changed at run time is the map.
+        $this->app->bind(IconMap::class, fn (Application $app): IconMap => $app->make(Icons::class)->map());
 
         $this->app->bind(Target::class, function (Application $app): Target {
             $target = config('icons.target');

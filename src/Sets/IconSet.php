@@ -29,6 +29,7 @@ final class IconSet
     /**
      * @param  non-empty-array<string, non-empty-array<int, non-empty-list<string>>>  $styles  Style, then the sizes it is drawn at, each a list of candidate patterns.
      * @param  string|null  $version  The npm version, or the ref a repository is read at.
+     * @param  string|null  $aliases  Where the set records the names an icon used to have, with `{name}` in it.
      */
     private function __construct(
         public readonly string $name,
@@ -39,6 +40,7 @@ final class IconSet
         public readonly ?string $version = null,
         public readonly string $path = '',
         public readonly bool $flatten = false,
+        public readonly ?string $aliases = null,
     ) {}
 
     /**
@@ -101,6 +103,12 @@ final class IconSet
 
         $notice = $definition['notice'] ?? null;
 
+        $aliases = self::text($name, $definition, 'aliases');
+
+        if ($aliases !== null && ! str_contains($aliases, '{name}')) {
+            throw new InvalidArgumentException("Icon set [{$name}] reads its aliases from [{$aliases}], which does not place the name. Put [{name}] where the icon's name goes, like [{name}.json].");
+        }
+
         return new self(
             $name,
             is_string($notice) ? trim($notice) : '',
@@ -110,6 +118,7 @@ final class IconSet
             $version,
             trim(self::text($name, $definition, 'path') ?? '', '/'),
             $flatten,
+            $aliases,
         );
     }
 

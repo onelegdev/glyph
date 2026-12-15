@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Facade;
 
 /**
  * @method static array<string, \Onelegdev\Icons\Sets\IconSet> sets()
+ * @method static \Onelegdev\Icons\Mapping\IconMap map()
  *
  * @see \Onelegdev\Icons\Icons
  */

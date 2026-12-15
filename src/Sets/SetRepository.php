@@ -19,6 +19,11 @@ use Onelegdev\Icons\Sources\NpmSource;
  */
 final readonly class SetRepository
 {
+    /**
+     * A set name that can be a file name: the package's own sets all are.
+     */
+    private const string FILE_NAME = '/^[a-z0-9][a-z0-9_-]*$/';
+
     public function __construct(
         private Filesystem $files,
     ) {}
@@ -119,6 +124,65 @@ final readonly class SetRepository
         }
 
         throw new InvalidArgumentException("Icon set [{$set->name}] names no [npm] package and no [repo], so there is nothing to fetch. Pass --from with a directory of its SVGs.");
+    }
+
+    /**
+     * The manifest the package ships for a set, or null where it ships none.
+     *
+     * A manifest is of the release the package pins. An application that pins
+     * another release reads the package's, whose `version` says which it is.
+     */
+    public function manifest(string $name): ?Manifest
+    {
+        if (preg_match(self::FILE_NAME, $name) !== 1) {
+            return null;
+        }
+
+        $path = $this->manifestPath($name);
+
+        if (! $this->files->isFile($path)) {
+            return null;
+        }
+
+        try {
+            return Manifest::fromJson($this->files->get($path));
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidArgumentException("The manifest of [{$name}] at [{$path}] could not be read. {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * The manifest of every configured set the package ships one for.
+     *
+     * @return array<string, Manifest>
+     */
+    public function manifests(): array
+    {
+        $manifests = [];
+
+        foreach (array_keys($this->definitions()) as $name) {
+            $manifest = $this->manifest($name);
+
+            if ($manifest !== null) {
+                $manifests[$name] = $manifest;
+            }
+        }
+
+        return $manifests;
+    }
+
+    /**
+     * Where the package keeps the manifest of a set, `composer manifests`
+     * writes it, and `manifest()` reads it.
+     */
+    public function manifestPath(string $name): string
+    {
+        // A set's name comes from config, but it is a file name here.
+        if (preg_match(self::FILE_NAME, $name) !== 1) {
+            throw new InvalidArgumentException("[{$name}] cannot name a manifest. A set is named in lower-case letters, digits, hyphens and underscores.");
+        }
+
+        return dirname(__DIR__, 2)."/resources/manifests/{$name}.json";
     }
 
     /**

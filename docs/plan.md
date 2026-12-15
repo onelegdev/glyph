@@ -154,6 +154,7 @@ return [
 - **Uppslag:** (från-set, namn) normaliseras via manifestets alias, sedan koncept och sedan (till-set, namn). Ett omvänt index byggs en gång.
 - **Overrides:** appen kan lägga till eller ändra rader i `config('icons.map')`.
 - **`null`** betyder "setet har inget". Raden rapporteras då som en lucka i stället för att gissas.
+- **Lista** (`'lucide' => ['folder', 'folder-git-2']`): det första namnet ritas vid migrering *till* setet, och alla namnen läses tillbaka till konceptet. Det täcker kittets Lucide-ikoner utan att en vanlig `folder` blir `folder-git-2`.
 - **Omappade namn:** om samma namn finns i målsetet blir det en *gissning*. Gissningar visas separat och kräver `--accept-guesses`.
 - **Flux Pro:** filen innehåller bara ikon*namn* (fakta om vilka namn Flux Pro anropar), ingen kod från Pro.
 
@@ -170,8 +171,8 @@ F = används internt i Flux, P = internt i Flux Pro, K = starter kittet.
 | chevron-up | chevron-up | F | computer-desktop | monitor | K |
 | chevron-up-down | chevrons-up-down | P K | document-duplicate | copy | K |
 | clipboard-document | clipboard | F P | envelope | mail | K |
-| clipboard-document-check | clipboard-check | F P | finger-print | fingerprint¹ | K |
-| exclamation-triangle | triangle-alert¹ | F | home | house | K |
+| clipboard-document-check | clipboard-check | F P | finger-print | fingerprint-pattern¹ | K |
+| exclamation-triangle | triangle-exclamation-point¹ | F | home | house | K |
 | eye | eye | F K | information-circle | info | K |
 | eye-slash | eye-off | F K | key | key-round | K |
 | globe-alt | globe | F P | lock-closed | lock-keyhole | K |
@@ -182,20 +183,22 @@ F = används internt i Flux, P = internt i Flux Pro, K = starter kittet.
 | user | user | F | user-plus | user-plus | K |
 | x-mark | x | F P K | users | users | K |
 | calendar | calendar | P | x-circle | circle-x | K |
-| clock | clock | P | book-open | book-open-text | K (Lucide i kittet) |
-| cloud-arrow-up | cloud-upload | P | folder | folder-git-2 | K (Lucide i kittet) |
+| clock | clock | P | book-open | book-open, book-open-text | K (Lucide i kittet) |
+| cloud-arrow-up | cloud-upload | P | folder | folder, folder-git-2 | K (Lucide i kittet) |
 | document | file | P | squares-2x2 | layout-grid | K (Lucide i kittet) |
 | eye-dropper | pipette | P | | | |
 | plus | plus | P K | | | |
 
-¹ Har bytt namn på Lucide `main`. Raden skrivs med namnet i den låsta versionen, och gamla namn löses via alias.
-² Stäm av raderna markerade K mot React- och Svelte-kitten fil för fil. 2FA-vyn använder till exempel `scan-line` där Livewire-kittet har `qr-code`.
+¹ Har bytt namn i Lucide 1.x (`triangle-alert`, `fingerprint`, och `trash-2` som nu är `trash`). Raden skrivs med namnet i den låsta versionen, och gamla namn löses via alias.
+² Avstämt mot React- och Svelte-kitten fil för fil (fas 2). Där de valt en annan ikon behålls den direkta motsvarigheten, och raden har en kommentar: 2FA-vyn ritar `scan-line` där Livewire-kittet har `qr-code`, och passkey-prompten ritar `key-round` där Livewire-kittet har `finger-print`.
+
+`loading` finns inte i Heroicons utan är Flux egen spinner. Valideringen godtar därför Flux egna stubs i hero-kolumnen.
 
 Kolumnerna för Tabler, Phosphor, Bootstrap, Remix och Material fylls i fas 5. 13 av koncepten har Shape redan valt för alla sju set (`icon_sets.*.slots`), och de valen återanvänds.
 
 ### Validering
 
-- `resources/manifests/{set}.json` genereras av ett composer-script (`composer manifests`) för den låsta versionen av varje set: alla filnamn plus alias.
+- `resources/manifests/{set}.json` genereras av ett composer-script (`composer manifests`, ett workbench-kommando) för den låsta versionen av varje set: alla namn plus alias. Var ett set sparar sina alias anges med `aliases` i set-configen (`{name}.json` för Lucide).
 - Ett test kontrollerar att varje cell i mappningen finns i sitt sets manifest. Ett namnbyte uppströms blir då ett rött test i stället för en tyst lucka.
 
 ---
