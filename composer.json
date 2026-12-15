@@ -1,13 +1,24 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "onelegdev/icons",
-    "description": "-",
+    "name": "onelegdev/glyph",
+    "description": "Generate Flux icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.",
     "keywords": [
         "laravel",
         "onelegdev",
-        "icons"
+        "glyph",
+        "icons",
+        "flux",
+        "livewire",
+        "blade",
+        "heroicons",
+        "lucide",
+        "tabler-icons",
+        "phosphor-icons",
+        "bootstrap-icons",
+        "remixicon",
+        "material-symbols"
     ],
-    "homepage": "https://github.com/onelegdev/icons",
+    "homepage": "https://github.com/onelegdev/glyph",
     "license": "MIT",
     "authors": [
         {
@@ -18,26 +29,42 @@
     ],
     "require": {
         "php": "^8.3",
-        "illuminate/support": "^12.0||^13.0"
+        "ext-dom": "*",
+        "ext-libxml": "*",
+        "ext-phar": "*",
+        "ext-zlib": "*",
+        "composer-runtime-api": "^2.2",
+        "illuminate/console": "^12.0||^13.0",
+        "illuminate/filesystem": "^12.0||^13.0",
+        "illuminate/http": "^12.0||^13.0",
+        "illuminate/support": "^12.0||^13.0",
+        "laravel/prompts": "^0.3"
     },
     "require-dev": {
         "larastan/larastan": "^3.9",
-        "laravel/pint": "^1.29",
         "laravel/pao": "^1.0",
+        "laravel/pint": "^1.29",
+        "livewire/flux": "^2.22",
         "orchestra/testbench": "^10.0||^11.0",
         "pestphp/pest": "^4.6||^5.0",
         "pestphp/pest-plugin-laravel": "^4.1||^5.0",
         "pestphp/pest-plugin-type-coverage": "^4.0||^5.0",
         "phpstan/extension-installer": "^1.4"
     },
+    "conflict": {
+        "livewire/flux": "<2.22"
+    },
+    "suggest": {
+        "livewire/flux": "Renders the icons this package generates (^2.22)."
+    },
     "autoload": {
         "psr-4": {
-            "Onelegdev\\Icons\\": "src/"
+            "Onelegdev\\Glyph\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Onelegdev\\Icons\\Tests\\": "tests/",
+            "Onelegdev\\Glyph\\Tests\\": "tests/",
             "Workbench\\App\\": "workbench/app/",
             "Workbench\\Database\\Factories\\": "workbench/database/factories/",
             "Workbench\\Database\\Seeders\\": "workbench/database/seeders/"
@@ -66,10 +93,10 @@
             "vendor/bin/pint --parallel --test"
         ],
         "analyse": [
-            "vendor/bin/phpstan analyse"
+            "vendor/bin/phpstan analyse --memory-limit=1G"
         ],
         "test:types": [
-            "vendor/bin/pest --type-coverage --min=100"
+            "vendor/bin/pest --type-coverage --min=100 --memory-limit=1G"
         ],
         "test:unit": [
             "vendor/bin/pest --parallel"
@@ -82,15 +109,19 @@
         ],
         "clear": [
             "@php vendor/bin/testbench package:purge-skeleton --ansi"
+        ],
+        "manifests": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d memory_limit=1G vendor/bin/testbench glyph:manifests --ansi"
         ]
     },
     "extra": {
         "laravel": {
             "providers": [
-                "Onelegdev\\Icons\\IconsServiceProvider"
+                "Onelegdev\\Glyph\\GlyphServiceProvider"
             ],
             "aliases": {
-                "Icons": "Onelegdev\\Icons\\Facades\\Icons"
+                "Glyph": "Onelegdev\\Glyph\\Facades\\Glyph"
             }
         }
     },

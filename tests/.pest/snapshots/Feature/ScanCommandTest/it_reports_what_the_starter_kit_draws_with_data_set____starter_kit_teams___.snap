@@ -1,0 +1,812 @@
+{
+    "set": "hero",
+    "icons": [
+        {
+            "name": "arrow-path",
+            "set": "hero",
+            "concept": "refresh",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor/recovery-codes.blade.php",
+                    "line": 93,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "arrow-right-start-on-rectangle",
+            "set": "hero",
+            "concept": "log-out",
+            "drawn_by": "flux",
+            "uses": 3,
+            "dynamic": 0,
+            "files": 3,
+            "references": [
+                {
+                    "file": "resources/views/components/desktop-user-menu.blade.php",
+                    "line": 36,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/sidebar.blade.php",
+                    "line": 82,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/pages/teams/index.blade.php",
+                    "line": 109,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "bars-2",
+            "set": "hero",
+            "concept": "menu",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 8,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/sidebar.blade.php",
+                    "line": 40,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "book-open-text",
+            "set": "lucide",
+            "concept": "book",
+            "drawn_by": "app",
+            "uses": 3,
+            "dynamic": 0,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 36,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 74,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/sidebar.blade.php",
+                    "line": 30,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "check",
+            "set": "hero",
+            "concept": "check",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/components/team-switcher.blade.php",
+                    "line": 105,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/pages/settings/two-factor-setup-modal.blade.php",
+                    "line": 304,
+                    "pattern": "component"
+                }
+            ]
+        },
+        {
+            "name": "chevron-down",
+            "set": "hero",
+            "concept": "chevron-down",
+            "drawn_by": "flux",
+            "uses": 3,
+            "dynamic": 0,
+            "files": 3,
+            "references": [
+                {
+                    "file": "resources/views/flux/navlist/group.blade.php",
+                    "line": 19,
+                    "pattern": "component"
+                },
+                {
+                    "file": "resources/views/layouts/app/sidebar.blade.php",
+                    "line": 47,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/pages/teams/edit.blade.php",
+                    "line": 199,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "chevron-right",
+            "set": "hero",
+            "concept": "chevron-right",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/flux/navlist/group.blade.php",
+                    "line": 20,
+                    "pattern": "component"
+                }
+            ]
+        },
+        {
+            "name": "chevrons-up-down",
+            "set": "lucide",
+            "concept": "chevron-up-down",
+            "drawn_by": "app",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/components/desktop-user-menu.blade.php",
+                    "line": 12,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/components/team-switcher.blade.php",
+                    "line": 87,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "cog",
+            "set": "hero",
+            "concept": "settings",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/components/desktop-user-menu.blade.php",
+                    "line": 28,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/sidebar.blade.php",
+                    "line": 70,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "computer-desktop",
+            "set": "hero",
+            "concept": "computer",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/appearance.blade.php",
+                    "line": 19,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "document-duplicate",
+            "set": "hero",
+            "concept": "copy",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor-setup-modal.blade.php",
+                    "line": 303,
+                    "pattern": "component"
+                }
+            ]
+        },
+        {
+            "name": "envelope",
+            "set": "hero",
+            "concept": "mail",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/teams/edit.blade.php",
+                    "line": 259,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "eye",
+            "set": "hero",
+            "concept": "eye",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 1,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor/recovery-codes.blade.php",
+                    "line": 67,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/pages/teams/index.blade.php",
+                    "line": 122,
+                    "pattern": "expression"
+                }
+            ]
+        },
+        {
+            "name": "eye-slash",
+            "set": "hero",
+            "concept": "eye-off",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor/recovery-codes.blade.php",
+                    "line": 80,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "finger-print",
+            "set": "hero",
+            "concept": "fingerprint",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/components/passkey-verify.blade.php",
+                    "line": 52,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "folder-git-2",
+            "set": "lucide",
+            "concept": "folder",
+            "drawn_by": "app",
+            "uses": 3,
+            "dynamic": 0,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 27,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 71,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/sidebar.blade.php",
+                    "line": 26,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "home",
+            "set": "hero",
+            "concept": "home",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/layouts/app/sidebar.blade.php",
+                    "line": 17,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "information-circle",
+            "set": "hero",
+            "concept": "info",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/components/team-invitation-alert.blade.php",
+                    "line": 8,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "key",
+            "set": "hero",
+            "concept": "key",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/security.blade.php",
+                    "line": 285,
+                    "pattern": "component"
+                },
+                {
+                    "file": "resources/views/pages/settings/security.blade.php",
+                    "line": 316,
+                    "pattern": "component"
+                }
+            ]
+        },
+        {
+            "name": "layout-grid",
+            "set": "lucide",
+            "concept": "grid",
+            "drawn_by": "app",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 13,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 62,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "loading",
+            "set": "hero",
+            "concept": "loading",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor-setup-modal.blade.php",
+                    "line": 237,
+                    "pattern": "component"
+                },
+                {
+                    "file": "resources/views/pages/settings/two-factor-setup-modal.blade.php",
+                    "line": 289,
+                    "pattern": "component"
+                }
+            ]
+        },
+        {
+            "name": "lock-closed",
+            "set": "hero",
+            "concept": "lock",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor/recovery-codes.blade.php",
+                    "line": 55,
+                    "pattern": "component"
+                }
+            ]
+        },
+        {
+            "name": "magnifying-glass",
+            "set": "hero",
+            "concept": "search",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/layouts/app/header.blade.php",
+                    "line": 22,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "moon",
+            "set": "hero",
+            "concept": "moon",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/appearance.blade.php",
+                    "line": 18,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "pencil",
+            "set": "hero",
+            "concept": null,
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 1,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/teams/index.blade.php",
+                    "line": 122,
+                    "pattern": "expression"
+                }
+            ]
+        },
+        {
+            "name": "plus",
+            "set": "hero",
+            "concept": "plus",
+            "drawn_by": "flux",
+            "uses": 3,
+            "dynamic": 0,
+            "files": 3,
+            "references": [
+                {
+                    "file": "resources/views/components/passkey-registration.blade.php",
+                    "line": 76,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/components/team-switcher.blade.php",
+                    "line": 114,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/pages/teams/index.blade.php",
+                    "line": 81,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "qr-code",
+            "set": "hero",
+            "concept": "qr-code",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor-setup-modal.blade.php",
+                    "line": 182,
+                    "pattern": "component"
+                }
+            ]
+        },
+        {
+            "name": "sun",
+            "set": "hero",
+            "concept": "sun",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/appearance.blade.php",
+                    "line": 17,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "trash",
+            "set": "hero",
+            "concept": "trash",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/security.blade.php",
+                    "line": 307,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "user-plus",
+            "set": "hero",
+            "concept": "user-plus",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/teams/edit.blade.php",
+                    "line": 178,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "users",
+            "set": "hero",
+            "concept": "users",
+            "drawn_by": "flux",
+            "uses": 1,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/components/team-switcher.blade.php",
+                    "line": 84,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "x-circle",
+            "set": "hero",
+            "concept": "circle-x",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 2,
+            "references": [
+                {
+                    "file": "resources/views/pages/settings/two-factor-setup-modal.blade.php",
+                    "line": 230,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/pages/settings/two-factor/recovery-codes.blade.php",
+                    "line": 111,
+                    "pattern": "attribute"
+                }
+            ]
+        },
+        {
+            "name": "x-mark",
+            "set": "hero",
+            "concept": "close",
+            "drawn_by": "flux",
+            "uses": 2,
+            "dynamic": 0,
+            "files": 1,
+            "references": [
+                {
+                    "file": "resources/views/pages/teams/edit.blade.php",
+                    "line": 225,
+                    "pattern": "attribute"
+                },
+                {
+                    "file": "resources/views/pages/teams/edit.blade.php",
+                    "line": 273,
+                    "pattern": "attribute"
+                }
+            ]
+        }
+    ],
+    "dynamic": [
+        {
+            "file": "resources/views/pages/teams/index.blade.php",
+            "line": 122,
+            "pattern": "expression",
+            "expression": "$team->role === 'member' ? 'eye' : 'pencil'",
+            "names": [
+                "eye",
+                "pencil"
+            ]
+        }
+    ],
+    "flux": [
+        {
+            "name": "check",
+            "concept": "check",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "chevron-down",
+            "concept": "chevron-down",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "chevron-left",
+            "concept": "chevron-left",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "chevron-right",
+            "concept": "chevron-right",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "chevron-up",
+            "concept": "chevron-up",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "clipboard-document",
+            "concept": "clipboard",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "clipboard-document-check",
+            "concept": "clipboard-check",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "exclamation-triangle",
+            "concept": "warning",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "eye",
+            "concept": "eye",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "eye-slash",
+            "concept": "eye-off",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "globe-alt",
+            "concept": "globe",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "loading",
+            "concept": "loading",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "magnifying-glass",
+            "concept": "search",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "minus",
+            "concept": "minus",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "slash",
+            "concept": "slash",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "user",
+            "concept": "user",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        },
+        {
+            "name": "x-mark",
+            "concept": "close",
+            "used_by": [
+                "flux"
+            ],
+            "set": "hero",
+            "drawn_by": "flux"
+        }
+    ],
+    "inline": [
+        {
+            "package": "flux",
+            "component": "toast",
+            "draws": "status icons, action spinner and close button"
+        },
+        {
+            "package": "flux",
+            "component": "sidebar.collapse",
+            "draws": "collapse toggle"
+        }
+    ]
+}
