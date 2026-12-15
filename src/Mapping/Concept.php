@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Onelegdev\Icons\Mapping;
 
 use InvalidArgumentException;
+use Onelegdev\Icons\IconName;
 
 /**
  * One thing an icon stands for, and the name each set draws it by.
@@ -96,6 +97,12 @@ final readonly class Concept
 
         if ($names === null || $names === []) {
             throw new InvalidArgumentException("Icon map row [{$key}] names [{$set}] by something that is not an icon name. Give a name, a list of names with the one to draw first, or null where the set has nothing.");
+        }
+
+        foreach ($names as $name) {
+            if (! IconName::isValid($name)) {
+                throw new InvalidArgumentException("Icon map row [{$key}] names [{$set}] icon [{$name}], which is not an icon name: lowercase words joined by [-] or [_], like [x-mark]. It is written into Blade views and used as a file name.");
+            }
         }
 
         return $names;

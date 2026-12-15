@@ -152,4 +152,8 @@ it('refuses rows it cannot read', function (mixed $rows, mixed $overrides, strin
     'an empty list of names' => [['close' => ['hero' => []]], [], 'names [hero] by something that is not an icon name'],
     'a list with something not a name' => [['close' => ['lucide' => ['x', null]]], [], 'names [lucide] by something that is not an icon name'],
     'names keyed by something' => [['close' => ['lucide' => ['first' => 'x']]], [], 'names [lucide] by something that is not an icon name'],
+    'a name with a space' => [['close' => ['hero' => 'x mark']], [], 'Icon map row [close] names [hero] icon [x mark], which is not an icon name'],
+    'a name with a quote' => [['close' => ['hero' => "x-mark' foo"]], [], 'which is not an icon name'],
+    'a name that climbs out' => [['close' => ['hero' => '../x-mark']], [], 'which is not an icon name'],
+    'a later name in a list' => [['close' => ['lucide' => ['x', 'X']]], [], 'names [lucide] icon [X], which is not an icon name'],
 ]);
