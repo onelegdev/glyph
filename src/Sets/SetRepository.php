@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Onelegdev\Icons\Sets;
+
+use Illuminate\Filesystem\Filesystem;
+use InvalidArgumentException;
+use Onelegdev\Icons\Sources\DirectorySource;
+use Onelegdev\Icons\Sources\GitHubSource;
+use Onelegdev\Icons\Sources\IconSource;
+use Onelegdev\Icons\Sources\NpmSource;
+
+/**
+ * The sets in `config('icons.sets')`, and where each one is read from.
+ *
+ * Config is read on every call rather than once, so a set changed at run time
+ * (by a test, or by `icons:migrate` writing `icons.set`) is the set used.
+ */
+final readonly class SetRepository
+{
+    public function __construct(
+        private Filesystem $files,
+    ) {}
+
+    /**
+     * Every configured set, keyed by name.
+     *
+     * @return array<string, IconSet>
+     */
+    public function all(): array
+    {
+        $sets = [];
+
+        foreach ($this->definitions() as $name => $definition) {
+            $sets[$name] = IconSet::fromArray($name, $definition);
+        }
+
+        return $sets;
+    }
+
+    public function has(string $name): bool
+    {
+        return array_key_exists($name, $this->definitions());
+    }
+
+    public function get(string $name): IconSet
+    {
+        $definitions = $this->definitions();
+
+        if (! array_key_exists($name, $definitions)) {
+            $known = implode('], [', array_keys($definitions));
+
+            throw new InvalidArgumentException("No icon set named [{$name}] is configured. The configured sets are [{$known}].");
+        }
+
+        return IconSet::fromArray($name, $definitions[$name]);
+    }
+
+    /**
+     * The name of the set this application draws from, `icons.set`.
+     */
+    public function default(): string
+    {
+        $name = config('icons.set');
+
+        if (! is_string($name) || ! $this->has($name)) {
+            $shown = is_string($name) ? $name : get_debug_type($name);
+
+            throw new InvalidArgumentException("[icons.set] is [{$shown}], which is not one of [icons.sets]. Name the set this application draws from.");
+        }
+
+        return $name;
+    }
+
+    /**
+     * Where one set is read from on this run.
+     *
+     * `--from` wins whenever it is given. Otherwise the set says which package
+     * or repository draws it, read at the version it pins or at `$version`.
+     *
+     * @param  bool  $whole  Whether the run reads the whole set (to list it), rather than a few drawings.
+     */
+    public function source(IconSet $set, ?string $from = null, ?string $version = null, bool $offline = false, bool $whole = false): IconSource
+    {
+        if ($from !== null) {
+            if (! $this->files->isDirectory($from)) {
+                throw new InvalidArgumentException("[{$from}] is not a directory to read [{$set->name}] from.");
+            }
+
+            return new DirectorySource($this->files, rtrim($from, '/'));
+        }
+
+        if ($set->npm !== null) {
+            return new NpmSource(
+                $this->files,
+                $set->name,
+                $set->npm,
+                $version ?? (string) $set->version,
+                $set->path,
+                $this->cache(),
+                $offline,
+                $set->flatten,
+            );
+        }
+
+        if ($set->repo !== null) {
+            return new GitHubSource(
+                $this->files,
+                $set->name,
+                $set->repo,
+                $version ?? (string) $set->version,
+                $set->path,
+                $this->cache(),
+                $offline,
+                $whole,
+                $set->flatten,
+            );
+        }
+
+        throw new InvalidArgumentException("Icon set [{$set->name}] names no [npm] package and no [repo], so there is nothing to fetch. Pass --from with a directory of its SVGs.");
+    }
+
+    /**
+     * Where fetched sets are cached, `icons.cache`.
+     */
+    public function cache(): string
+    {
+        $cache = config('icons.cache');
+
+        return is_string($cache) && $cache !== '' ? rtrim($cache, '/') : storage_path('framework/icons');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function definitions(): array
+    {
+        $sets = config('icons.sets');
+
+        if (! is_array($sets)) {
+            return [];
+        }
+
+        $definitions = [];
+
+        foreach ($sets as $name => $definition) {
+            if (is_string($name)) {
+                $definitions[$name] = $definition;
+            }
+        }
+
+        return $definitions;
+    }
+}

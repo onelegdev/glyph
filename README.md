@@ -13,7 +13,7 @@
 Generate [Flux](https://fluxui.dev) icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.
 
 > [!NOTE]
-> Icons is in early development. The commands are not available yet.
+> Icons is in early development. `icons:add` and `icons:sets` work today; scanning and migrating a project come next.
 
 ## Installation
 
@@ -31,7 +31,51 @@ php artisan vendor:publish --tag="icons-config"
 
 ## Usage
 
-<!-- Add a basic usage example here. -->
+### Adding icons
+
+`icons:add` is `flux:icon` for every set, at a pinned version:
+
+```bash
+php artisan icons:add lucide.bell tabler.rocket
+```
+
+Each icon is written to `resources/views/flux/icon/{name}.blade.php`, so `lucide.bell` is `<flux:icon.bell />`, `icon="bell"` on a Flux component, and the `bell` Flux draws inside its own components. A name without a prefix is read from the set in `icons.set` (Heroicons unless you change it), or from `--set`.
+
+Every icon answers all four Flux variants: `outline`, `solid`, `mini` and `micro`. A set that draws one style, like Lucide, draws the small variants with a heavier stroke, the way Flux draws Lucide itself, and `solid` never throws.
+
+Run it without names to search a set:
+
+```bash
+php artisan icons:add --set=phosphor
+```
+
+| Option | |
+| --- | --- |
+| `--set=` | The set to read names without a prefix from. |
+| `--from=` | A directory of SVGs to read instead of fetching the set. |
+| `--ref=` | A version (npm) or ref (GitHub) to read instead of the one the set pins. |
+| `--offline` | Read only what is cached, and fail rather than fetch. |
+| `--force` | Overwrite icons that already exist. |
+
+Sets are fetched from npm or GitHub, without npm itself, cached in `storage/framework/icons`, and checked against the registry's integrity hash where it states one. What was written, from which set and release, is recorded in `resources/views/flux/icon/.icons.lock.json`.
+
+### Sets
+
+```bash
+php artisan icons:sets
+```
+
+| Set | Source | Pinned |
+| --- | --- | --- |
+| `hero` | npm `heroicons` | 2.2.0 |
+| `lucide` | GitHub `lucide-icons/lucide` | 1.91.0 |
+| `tabler` | npm `@tabler/icons` | 3.58.0 |
+| `phosphor` | npm `@phosphor-icons/core` | 2.1.1 |
+| `bootstrap` | npm `bootstrap-icons` | 1.13.2 |
+| `remix` | npm `remixicon` | 4.9.1 |
+| `material` | npm `@material-symbols/svg-400` | 0.51.0 |
+
+Publish the config to pin another version or add a set of your own. Each generated icon carries its set's licence notice in a comment.
 
 ## Changelog
 

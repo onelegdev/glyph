@@ -7,6 +7,8 @@ namespace Onelegdev\Icons\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
+ * @method static array<string, \Onelegdev\Icons\Sets\IconSet> sets()
+ *
  * @see \Onelegdev\Icons\Icons
  */
 class Icons extends Facade

@@ -35,6 +35,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Cache
+    |--------------------------------------------------------------------------
+    |
+    | Where fetched sets are kept, so that a set is downloaded once per version
+    | rather than once per run. Nothing here is read when a page renders, and
+    | deleting it costs one download. The directory ignores itself in git.
+    |
+    */
+
+    'cache' => storage_path('framework/icons'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Scan Paths
     |--------------------------------------------------------------------------
     |
@@ -55,15 +68,21 @@ return [
     |
     | Where each set's drawings come from and how its files are laid out.
     |
-    | A set is fetched either from npm (`npm` and `version`) or from a GitHub
-    | repository (`repo`, `ref` and `path`). The version is pinned on purpose:
-    | sets rename icons between releases, so an unpinned set would let a name
-    | that works today stop resolving without any error.
+    | A set is fetched either from npm (`npm`, `version` and `path`) or from a
+    | GitHub repository (`repo`, `ref` and `path`). The version is pinned on
+    | purpose: sets rename icons between releases, so an unpinned set would let
+    | a name that works today stop resolving without any error.
     |
-    | `styles` maps a style to the drawing it has at each pixel size. A size a
-    | style has no drawing for borrows the largest one that style has. Flux's
-    | `outline` and `solid` variants read the 24px drawings, `mini` reads 20px
-    | and `micro` reads 16px.
+    | `styles` maps `outline` and `solid` to the drawing each has at each pixel
+    | size. Flux's `outline` and `solid` variants read the 24px drawings, `mini`
+    | reads 20px and `micro` reads 16px. A size a style has no drawing for
+    | borrows the largest one that style has, and a style a set has no drawing
+    | for borrows the other one, so every variant renders for every set.
+    |
+    | A drawing is a path with `{name}` in it, or a list of paths tried in order
+    | where a set spells one style two ways. `{head}` and `{tail}` split a name
+    | at its last hyphen, for a marker that sits inside the name. `flatten`
+    | reads a set that files its drawings in folders its names do not mention.
     |
     */
 
@@ -95,6 +114,86 @@ return [
             'styles' => [
                 'outline' => [
                     24 => '{name}.svg',
+                ],
+            ],
+        ],
+
+        'tabler' => [
+            'npm' => '@tabler/icons',
+            'version' => '3.58.0',
+            'path' => 'icons',
+            'notice' => 'Tabler Icons (https://tabler.io/icons), MIT licensed.',
+            'styles' => [
+                'outline' => [
+                    24 => 'outline/{name}.svg',
+                ],
+                'solid' => [
+                    24 => 'filled/{name}.svg',
+                ],
+            ],
+        ],
+
+        'phosphor' => [
+            'npm' => '@phosphor-icons/core',
+            'version' => '2.1.1',
+            'path' => 'assets',
+            'notice' => 'Phosphor Icons (https://phosphoricons.com), MIT licensed.',
+            'styles' => [
+                'outline' => [
+                    24 => 'regular/{name}.svg',
+                ],
+                'solid' => [
+                    24 => 'fill/{name}-fill.svg',
+                ],
+            ],
+        ],
+
+        'bootstrap' => [
+            'npm' => 'bootstrap-icons',
+            'version' => '1.13.2',
+            'path' => 'icons',
+            'notice' => 'Bootstrap Icons (https://icons.getbootstrap.com), MIT licensed.',
+            'styles' => [
+                'outline' => [
+                    24 => '{name}.svg',
+                ],
+                'solid' => [
+                    // `person-x` fills as `person-fill-x`: the marker belongs to
+                    // the figure, not to the badge on it.
+                    24 => ['{name}-fill.svg', '{head}-fill-{tail}.svg'],
+                ],
+            ],
+        ],
+
+        'remix' => [
+            'npm' => 'remixicon',
+            'version' => '4.9.1',
+            'path' => 'icons',
+            // Filed by category (`icons/System/close-line.svg`), which no name
+            // says, so the set is read as one flat directory.
+            'flatten' => true,
+            'notice' => 'Remix Icon (https://remixicon.com), Remix Icon License v1.0.',
+            'styles' => [
+                'outline' => [
+                    24 => ['{name}-line.svg', '{name}.svg'],
+                ],
+                'solid' => [
+                    24 => '{name}-fill.svg',
+                ],
+            ],
+        ],
+
+        'material' => [
+            'npm' => '@material-symbols/svg-400',
+            'version' => '0.51.0',
+            'path' => 'outlined',
+            'notice' => 'Material Symbols (https://fonts.google.com/icons), Apache 2.0 licensed.',
+            'styles' => [
+                'outline' => [
+                    24 => '{name}.svg',
+                ],
+                'solid' => [
+                    24 => '{name}-fill.svg',
                 ],
             ],
         ],

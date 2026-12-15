@@ -68,8 +68,10 @@ src/
     GitHubSource.php
     NpmSource.php
   Targets/
-    Target.php                   interface: path(), render(), lockPath()
+    Target.php                   interface: directory(), path(), lockPath(), cells(), render()
     FluxTarget.php               resources/views/flux/icon, Flux-kontraktet
+    Drawing.php                  en käll-SVG: rotattribut + innehåll, vägrar PHP/Blade/script
+  Lockfile.php                   .icons.lock.json: namn → set, version, digest
   Mapping/
     IconMap.php                  koncept ↔ namn per set, omvänt index, overrides
   Scanning/
@@ -85,7 +87,7 @@ src/
     ScanCommand.php              icons:scan
     MigrateCommand.php           icons:migrate
     StatusCommand.php            icons:status (fas 5)
-config/icons.php                 set, target, sökvägar, map-overrides
+config/icons.php                 set, target, sökvägar, cache, map-overrides
 resources/maps/core.php          mappningen (se avsnitt 3)
 resources/manifests/{set}.json   alla namn + alias för låst version (genereras)
 ```

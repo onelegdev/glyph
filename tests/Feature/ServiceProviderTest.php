@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\ServiceProvider;
 use Onelegdev\Icons\Facades\Icons as IconsFacade;
 use Onelegdev\Icons\Icons;
 use Onelegdev\Icons\IconsServiceProvider;
+use Onelegdev\Icons\Sets\IconSet;
+use Onelegdev\Icons\Targets\FluxTarget;
+use Onelegdev\Icons\Targets\Target;
 
 it('resolves the package root as a singleton', function () {
     expect(app(Icons::class))
@@ -21,10 +25,38 @@ it('merges the package config', function () {
     expect(config('icons.set'))->toBe('hero')
         ->and(config('icons.target'))->toBe('flux')
         ->and(config('icons.path'))->toBe(resource_path('views/flux/icon'))
+        ->and(config('icons.cache'))->toBe(storage_path('framework/icons'))
         ->and(config('icons.paths'))->toBe([resource_path('views'), app_path()])
-        ->and(config('icons.sets'))->toHaveKeys(['hero', 'lucide'])
+        ->and(array_keys(config('icons.sets')))->toBe(['hero', 'lucide', 'tabler', 'phosphor', 'bootstrap', 'remix', 'material'])
         ->and(config('icons.map'))->toBe([]);
 });
+
+it('lists the configured sets through the facade', function () {
+    expect(IconsFacade::sets())
+        ->toHaveKeys(['hero', 'lucide', 'tabler', 'phosphor', 'bootstrap', 'remix', 'material'])
+        ->each->toBeInstanceOf(IconSet::class);
+});
+
+it('registers the commands', function () {
+    expect(Artisan::all())->toHaveKeys(['icons:add', 'icons:sets']);
+});
+
+it('writes Flux icons into the configured path', function () {
+    config(['icons.path' => '/app/resources/views/flux/icon/']);
+
+    $target = app(Target::class);
+
+    expect($target)->toBeInstanceOf(FluxTarget::class)
+        ->and($target->directory())->toBe('/app/resources/views/flux/icon')
+        ->and($target->path('bell'))->toBe('/app/resources/views/flux/icon/bell.blade.php')
+        ->and($target->lockPath())->toBe('/app/resources/views/flux/icon/.icons.lock.json');
+});
+
+it('refuses a target it does not have', function () {
+    config(['icons.target' => 'svelte']);
+
+    app(Target::class);
+})->throws(InvalidArgumentException::class, '[icons.target] is [svelte], and the only target is [flux].');
 
 it('keeps the values the application has configured', function () {
     config(['icons' => ['set' => 'lucide']]);
@@ -43,16 +75,10 @@ it('pins every configured set to a release', function () {
 });
 
 it('publishes the config file', function (string $tag) {
-    $published = config_path('icons.php');
+    // The mapping rather than the copy: the copy would land in the skeleton
+    // every parallel test process loads its config from.
+    $paths = ServiceProvider::pathsToPublish(IconsServiceProvider::class, $tag);
 
-    File::delete($published);
-
-    try {
-        $this->artisan('vendor:publish', ['--tag' => $tag])->assertSuccessful();
-
-        expect($published)->toBeFile()
-            ->and(File::get($published))->toBe(File::get(__DIR__.'/../../config/icons.php'));
-    } finally {
-        File::delete($published);
-    }
+    expect(array_map(realpath(...), array_keys($paths)))->toBe([realpath(__DIR__.'/../../config/icons.php')])
+        ->and(array_values($paths))->toBe([config_path('icons.php')]);
 })->with(['icons', 'icons-config']);
