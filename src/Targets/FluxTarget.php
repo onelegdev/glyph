@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Onelegdev\Icons\Targets;
 
+use Illuminate\Contracts\Config\Repository;
 use InvalidArgumentException;
 use Onelegdev\Icons\IconName;
 use Onelegdev\Icons\Mapping\Concept;
@@ -43,9 +44,13 @@ final class FluxTarget implements Target
      */
     private const array HEAVIER = ['mini' => 1.125, 'micro' => 1.25];
 
+    public function __construct(
+        private readonly Repository $config,
+    ) {}
+
     public function directory(): string
     {
-        $path = config('icons.path');
+        $path = $this->config->get('icons.path');
 
         return is_string($path) && $path !== '' ? rtrim($path, '/') : resource_path('views/flux/icon');
     }

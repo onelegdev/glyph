@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Onelegdev\Icons\Sets;
 
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use Onelegdev\Icons\Sources\DirectorySource;
@@ -34,6 +35,7 @@ final class SetRepository
 
     public function __construct(
         private readonly Filesystem $files,
+        private readonly Repository $config,
     ) {}
 
     /**
@@ -83,7 +85,7 @@ final class SetRepository
      */
     public function default(): string
     {
-        $name = config('icons.set');
+        $name = $this->config->get('icons.set');
 
         if (! is_string($name) || ! $this->has($name)) {
             $shown = is_string($name) ? $name : get_debug_type($name);
@@ -218,7 +220,7 @@ final class SetRepository
      */
     public function cache(): string
     {
-        $cache = config('icons.cache');
+        $cache = $this->config->get('icons.cache');
 
         return is_string($cache) && $cache !== '' ? rtrim($cache, '/') : storage_path('framework/icons');
     }
@@ -228,7 +230,7 @@ final class SetRepository
      */
     private function definitions(): array
     {
-        $sets = config('icons.sets');
+        $sets = $this->config->get('icons.sets');
 
         if (! is_array($sets)) {
             return [];

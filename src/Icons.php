@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Onelegdev\Icons;
 
+use Illuminate\Contracts\Config\Repository;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\IconSet;
 use Onelegdev\Icons\Sets\SetRepository;
@@ -12,6 +13,7 @@ class Icons
 {
     public function __construct(
         private readonly SetRepository $sets,
+        private readonly Repository $config,
     ) {}
 
     /**
@@ -33,7 +35,7 @@ class Icons
     {
         return IconMap::fromArray(
             require dirname(__DIR__).'/resources/maps/core.php',
-            config('icons.map'),
+            $this->config->get('icons.map'),
             $this->sets->manifests(),
         );
     }

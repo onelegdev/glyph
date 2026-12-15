@@ -33,7 +33,7 @@ class IconsServiceProvider extends ServiceProvider
         $this->app->bind(IconMap::class, fn (Application $app): IconMap => $app->make(Icons::class)->map());
 
         $this->app->bind(Target::class, function (Application $app): Target {
-            $target = config('icons.target');
+            $target = $app->make('config')->get('icons.target');
 
             return match ($target) {
                 'flux' => $app->make(FluxTarget::class),
