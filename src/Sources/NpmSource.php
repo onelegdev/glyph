@@ -16,7 +16,8 @@ use RuntimeException;
  *
  * A package is a published artefact where a repository is a working tree: it
  * holds the drawings rather than the project, a version is the same bytes next
- * year, and the registry states an integrity hash, which is checked here. The
+ * year, and the registry states a hash for it, which is checked here: an
+ * archive with no hash, or served over anything but https, is refused. The
  * cost is that a registry serves packages and nothing smaller, so every run
  * reads the whole package.
  */
@@ -62,7 +63,7 @@ final class NpmSource extends ArchiveSource
      */
     protected function download(string $archive): string
     {
-        [$version, $url, $integrity] = $this->locate();
+        [$version, $url, $algorithm, $digest] = $this->locate();
 
         $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
             ->timeout(120)
@@ -75,7 +76,7 @@ final class NpmSource extends ArchiveSource
 
         $body = $response->body();
 
-        $this->verify($body, $version, $integrity);
+        $this->verify($body, $version, $algorithm, $digest);
 
         $this->files->ensureDirectoryExists(dirname($archive));
         $this->files->put($archive, $body);
@@ -84,9 +85,10 @@ final class NpmSource extends ArchiveSource
     }
 
     /**
-     * What the registry says the version asked for is, and where it lives.
+     * What the registry says the version asked for is, where it lives, and
+     * the hash it states for it.
      *
-     * @return array{0: string, 1: string, 2: string|null}
+     * @return array{0: string, 1: string, 2: 'sha512'|'sha1', 3: string}
      */
     private function locate(): array
     {
@@ -120,25 +122,56 @@ final class NpmSource extends ArchiveSource
             throw new RuntimeException("The npm registry lists no archive for [{$this->package}@{$version}], which [{$this->set}] is read from.");
         }
 
-        $integrity = $dist['integrity'] ?? null;
+        if (! str_starts_with($tarball, 'https://')) {
+            throw new RuntimeException("The npm registry lists [{$tarball}] as the archive for [{$this->package}@{$version}], which is not an https URL, so [{$this->set}] was not fetched.");
+        }
 
-        return [$version, $tarball, is_string($integrity) ? $integrity : null];
+        return [$version, $tarball, ...$this->hash($dist, $version)];
+    }
+
+    /**
+     * The strongest hash the registry states for a tarball: the sha512 in
+     * `integrity`, else the sha1 in `shasum`, which every package has had
+     * since before `integrity` existed.
+     *
+     * @param  array<mixed>  $dist
+     * @return array{0: 'sha512'|'sha1', 1: string}
+     */
+    private function hash(array $dist, string $version): array
+    {
+        $integrity = is_string($dist['integrity'] ?? null) ? $dist['integrity'] : '';
+
+        // Subresource integrity may list several hashes, space separated.
+        foreach (preg_split('/\s+/', trim($integrity)) ?: [] as $entry) {
+            if (str_starts_with($entry, 'sha512-') && strlen($entry) > 7) {
+                return ['sha512', base64_encode((string) base64_decode(substr($entry, 7), true))];
+            }
+        }
+
+        $shasum = $dist['shasum'] ?? null;
+
+        if (is_string($shasum) && preg_match('/^[0-9a-f]{40}$/i', $shasum) === 1) {
+            return ['sha1', strtolower($shasum)];
+        }
+
+        throw new RuntimeException("The npm registry states no hash for [{$this->package}@{$version}], so there is nothing to check its archive against and [{$this->set}] was not fetched.");
     }
 
     /**
      * Check the bytes against the hash the registry published for them.
      *
      * Everything downstream writes these bytes into an application, so a
-     * mismatch stops the run. An old package that states no hash has nothing
-     * to check.
+     * mismatch stops the run.
+     *
+     * @param  'sha512'|'sha1'  $algorithm
      */
-    private function verify(string $body, string $version, ?string $integrity): void
+    private function verify(string $body, string $version, string $algorithm, string $digest): void
     {
-        if ($integrity === null || ! str_starts_with($integrity, 'sha512-')) {
-            return;
-        }
+        $actual = $algorithm === 'sha512'
+            ? base64_encode(hash('sha512', $body, true))
+            : hash('sha1', $body);
 
-        if (! hash_equals(substr($integrity, 7), base64_encode(hash('sha512', $body, true)))) {
+        if ($digest === '' || ! hash_equals($digest, $actual)) {
             throw new RuntimeException("The archive for [{$this->package}@{$version}] does not match the integrity hash the registry states for it, so [{$this->set}] was not unpacked.");
         }
     }

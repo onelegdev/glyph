@@ -151,6 +151,58 @@ it('refuses an archive that does not match the hash the registry states', functi
     expect($this->icons.'/bell.blade.php')->not->toBeFile();
 });
 
+it('checks the sha1 shasum when the registry states no sha512 integrity', function (string $shasum, bool $passes) use ($svg) {
+    [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg]);
+
+    $dist = ['tarball' => $document['versions']['1.2.3']['dist']['tarball'], 'shasum' => $shasum === 'right' ? sha1($tarball) : sha1('other')];
+    $document['versions']['1.2.3']['dist'] = $dist;
+
+    fakeRegistry($document, $tarball);
+
+    $command = $this->artisan('icons:add', ['icons' => ['pub.bell']]);
+
+    $passes
+        ? $command->assertSuccessful()->run()
+        : $command->expectsOutputToContain('does not match the integrity hash')->assertFailed()->run();
+
+    expect(is_file($this->icons.'/bell.blade.php'))->toBe($passes);
+})->with([
+    'a matching shasum' => ['right', true],
+    'a mismatching shasum' => ['wrong', false],
+]);
+
+it('refuses a package the registry states no hash for', function (array $dist) use ($svg) {
+    [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg]);
+
+    $document['versions']['1.2.3']['dist'] = ['tarball' => $document['versions']['1.2.3']['dist']['tarball'], ...$dist];
+
+    fakeRegistry($document, $tarball);
+
+    $this->artisan('icons:add', ['icons' => ['pub.bell']])
+        ->expectsOutputToContain('states no hash for [@acme/icons@1.2.3]')
+        ->assertFailed();
+
+    expect($this->icons.'/bell.blade.php')->not->toBeFile();
+})->with([
+    'no hash at all' => [[]],
+    'only a weaker integrity' => [['integrity' => 'sha1-abc=']],
+    'a shasum that is not one' => [['shasum' => 'nope']],
+]);
+
+it('refuses a tarball that is not served over https', function () use ($svg) {
+    [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg]);
+
+    $document['versions']['1.2.3']['dist']['tarball'] = 'http://registry.npmjs.org/@acme/icons/-/icons-1.2.3.tgz';
+
+    fakeRegistry($document, $tarball);
+
+    $this->artisan('icons:add', ['icons' => ['pub.bell']])
+        ->expectsOutputToContain('which is not an https URL')
+        ->assertFailed();
+
+    Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), 'http://'));
+});
+
 it('says so when the registry has no such version', function () use ($svg) {
     [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg], version: '9.9.9');
 
