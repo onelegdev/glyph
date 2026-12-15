@@ -65,6 +65,16 @@ final class Lockfile
     }
 
     /**
+     * Every icon this package wrote, by name.
+     *
+     * @return array<string, Entry>
+     */
+    public function all(): array
+    {
+        return $this->icons;
+    }
+
+    /**
      * Record one icon. A null version is a set read from a directory, which is
      * a release of nothing.
      *

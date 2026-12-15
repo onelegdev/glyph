@@ -92,14 +92,48 @@ it('names only icons the pinned release of each set draws', function () {
     }
 });
 
-it('maps every concept between Heroicons and Lucide', function () {
+it('names every concept in every shipped set, or says the set has nothing for it', function () {
+    $sets = array_keys(app(SetRepository::class)->all());
+
     foreach (Icons::map()->concepts() as $key => $concept) {
-        expect($concept->name('hero'))->not->toBeNull("[{$key}] has no Heroicon.")
-            ->and($concept->name('lucide'))->not->toBeNull("[{$key}] has no Lucide icon.");
+        expect($concept->sets())->toEqualCanonicalizing($sets, "[{$key}] does not say what each shipped set draws for it.");
     }
 
     expect(Icons::map()->concepts())->toHaveCount(46);
 });
+
+it('lacks only the icons no set draws on purpose', function () {
+    $gaps = [];
+
+    foreach (Icons::map()->concepts() as $key => $concept) {
+        foreach ($concept->sets() as $set) {
+            if ($concept->lacks($set)) {
+                $gaps[$set][] = $key;
+            }
+        }
+    }
+
+    ksort($gaps);
+
+    // Heroicons and Lucide draw everything Flux and the starter kit ask for.
+    expect($gaps)->toBe([
+        'bootstrap' => ['loading'],
+        'material' => ['slash'],
+        'phosphor' => ['clipboard-check', 'slash'],
+        'remix' => ['clipboard-check', 'slash'],
+    ]);
+});
+
+it('reads a Heroicon Flux draws inside its own components in every set', function (string $set, string $hero, string $name) {
+    expect(Icons::map()->map('hero', $hero, $set))->toBe($name)
+        ->and(Icons::map()->map($set, $name, 'hero'))->toBe($hero);
+})->with([
+    ['tabler', 'x-mark', 'x'],
+    ['phosphor', 'chevron-down', 'caret-down'],
+    ['bootstrap', 'magnifying-glass', 'search'],
+    ['remix', 'chevron-up-down', 'expand-up-down'],
+    ['material', 'loading', 'progress_activity'],
+]);
 
 it('has a row for every icon drawn by name inside', function (string $who, array $draws) {
     $map = Icons::map();

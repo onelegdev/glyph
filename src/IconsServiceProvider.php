@@ -11,6 +11,7 @@ use Onelegdev\Icons\Console\Commands\AddCommand;
 use Onelegdev\Icons\Console\Commands\MigrateCommand;
 use Onelegdev\Icons\Console\Commands\ScanCommand;
 use Onelegdev\Icons\Console\Commands\SetsCommand;
+use Onelegdev\Icons\Console\Commands\StatusCommand;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\SetRepository;
 use Onelegdev\Icons\Targets\FluxTarget;
@@ -59,6 +60,7 @@ class IconsServiceProvider extends ServiceProvider
             MigrateCommand::class,
             ScanCommand::class,
             SetsCommand::class,
+            StatusCommand::class,
         ]);
     }
 }

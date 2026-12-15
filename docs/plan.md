@@ -194,7 +194,7 @@ F = används internt i Flux, P = internt i Flux Pro, K = starter kittet.
 
 `loading` finns inte i Heroicons utan är Flux egen spinner. Valideringen godtar därför Flux egna stubs i hero-kolumnen.
 
-Kolumnerna för Tabler, Phosphor, Bootstrap, Remix och Material fylls i fas 5. 13 av koncepten har Shape redan valt för alla sju set (`icon_sets.*.slots`), och de valen återanvänds.
+Kolumnerna för Tabler, Phosphor, Bootstrap, Remix och Material fylldes i fas 5 och har granskats på ett kontaktark mot Heroicons och Lucide. Shapes val (`icon_sets.*.slots`) återanvänds för de glyfer som finns i båda, utom Phosphors spinner: `circle-notch` (en båge) i stället för `spinner-gap` (ekrar), av samma skäl som Shape självt valde båge för Tabler och Remix. Fyra set saknar något, och där ritar Flux sin egen Heroicon: Phosphor och Remix saknar `clipboard-check` och `slash`, Material `slash` och Bootstrap `loading`.
 
 ### Validering
 
@@ -211,7 +211,7 @@ Kolumnerna för Tabler, Phosphor, Bootstrap, Remix och Material fylls i fas 5. 1
 | `icons:sets` | Listar konfigurerade set, låst version och om de finns i cachen. |
 | `icons:scan {--path=*} {--json}` | Rapporterar varje ikon: namn, set, antal, filer, om mappning finns och om filen finns. `--json` är tänkt för CI. |
 | `icons:migrate --to= {--from=} {--dry-run} {--shadow-only} {--accept-guesses} {--path=*} {--source=} {--ref=} {--offline} {--force}` | Byter set i projektet (avsnitt 5). `--from` anger setet att flytta *från*, så katalogen med SVG:er heter `--source` här (`--from` i `icons:add`). |
-| `icons:status` | Visar ikoner vars ritning har ändrats uppströms (port av `shape:icon:status`, fas 5). |
+| `icons:status {--set=} {--from=} {--ref=} {--offline} {--update}` | Visar ikoner vars ritning har ändrats, bytt namn eller försvunnit uppströms (port av `shape:icon:status`, fas 5). `--update` genererar om dem under samma filnamn. Det behövs för skuggade ikoner, som `icons:add` inte kan skriva. |
 
 ### Vad scannern hittar
 

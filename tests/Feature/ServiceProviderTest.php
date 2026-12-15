@@ -38,7 +38,7 @@ it('lists the configured sets through the facade', function () {
 });
 
 it('registers the commands', function () {
-    expect(Artisan::all())->toHaveKeys(['icons:add', 'icons:sets']);
+    expect(Artisan::all())->toHaveKeys(['icons:add', 'icons:migrate', 'icons:scan', 'icons:sets', 'icons:status']);
 });
 
 it('writes Flux icons into the configured path', function () {

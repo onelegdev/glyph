@@ -13,7 +13,7 @@
 Generate [Flux](https://fluxui.dev) icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.
 
 > [!NOTE]
-> Icons is in early development. The map between sets covers Heroicons and Lucide so far; the other sets come next.
+> Icons is in early development: its commands and config may change before 1.0.
 
 ## Installation
 
@@ -122,6 +122,57 @@ The plan is shown first, and nothing changes until you confirm it. The files it 
 | `--force` | Migrate even where the files it changes are not committed to git. |
 
 What Flux draws as inline SVG, like the toast's status icons, is reported but cannot be migrated.
+
+### The map
+
+The map names each icon by what it stands for, and says what every set calls it: `close` is `x-mark` in Heroicons, `x` in Lucide, Tabler and Phosphor, `x-lg` in Bootstrap Icons, and `close` in Remix Icon and Material Symbols. It covers every icon Flux, Flux Pro and the Livewire starter kit draw by name, in all seven sets.
+
+A few sets draw nothing for one of them, and there Flux keeps drawing its own Heroicon:
+
+| Set | Flux keeps |
+| --- | --- |
+| Phosphor | `clipboard-document-check` (a copyable input, once copied), `slash` (between breadcrumbs) |
+| Bootstrap Icons | `loading`: its spinners are CSS, not drawings |
+| Remix Icon | `clipboard-document-check`, `slash` |
+| Material Symbols | `slash` |
+
+Names are those of the release each set pins, and a name a set has since dropped is still recognised: Lucide's `trash-2` is `trash` at 1.91.0, and is read as `trash`.
+
+Add rows, or change them, in `icons.map` of a published config. A row for a concept the map has already changes only the sets it names:
+
+```php
+'map' => [
+    'close' => ['tabler' => 'x'],
+    'invoice' => ['hero' => 'document-text', 'lucide' => 'receipt', 'tabler' => 'receipt'],
+],
+```
+
+`null` says a set has nothing for the concept, which a migration reports rather than guesses at. A list names the icon to draw first, then other names the set uses for the same thing.
+
+### Keeping icons up to date
+
+```bash
+php artisan icons:status
+php artisan icons:status --update
+```
+
+`icons:status` compares every icon this package wrote, as the lockfile records it, against the release its set pins now. Bump a pin in your config and run it to see what the new release redraws. An icon is:
+
+- **unchanged**, its drawing the same;
+- **redrawn upstream**, which `--update` regenerates;
+- **renamed upstream**, which `--update` regenerates from the icon's new name under the name your views already use;
+- **no longer in the set**, which is kept as it is, for you to replace;
+- **gone**, its file deleted, which `--update` drops from the lockfile.
+
+An icon drawn under another name, like the Lucide `x` a migration writes as `x-mark`, is compared by the drawing it came from. One read from a directory with `--from` records no release, so it is checked only against a directory: pass `--set` and `--from`.
+
+| Option | |
+| --- | --- |
+| `--set=` | Check only the icons drawn from this set. |
+| `--from=` | A directory of SVGs to compare against instead of fetching the set. |
+| `--ref=` | A version or ref to compare against instead of the one the set pins. |
+| `--offline` | Read only what is cached, and fail rather than fetch. |
+| `--update` | Regenerate every icon that was redrawn or renamed upstream. |
 
 ## Changelog
 

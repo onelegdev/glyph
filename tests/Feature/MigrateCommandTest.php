@@ -235,6 +235,33 @@ it('shows the plan, and changes nothing on a dry run', function () {
     ]));
 });
 
+it('leaves Flux its own icon where the target set draws nothing for it', function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+
+    $this->artisan('icons:migrate', ['--to' => 'phosphor', '--path' => [$project.'/resources/views'], '--dry-run' => true, '--force' => true])
+        ->expectsTable(['Icon', 'Used by', 'Set', 'Phosphor'], [
+            ['check', 'flux', 'hero', 'check'],
+            ['chevron-down', 'flux', 'hero', 'caret-down'],
+            ['chevron-left', 'flux', 'hero', 'caret-left'],
+            ['chevron-right', 'flux', 'hero', 'caret-right'],
+            ['chevron-up', 'flux', 'hero', 'caret-up'],
+            ['clipboard-document', 'flux', 'hero', 'clipboard'],
+            ['clipboard-document-check', 'flux', 'hero', '- (none, stays hero)'],
+            ['exclamation-triangle', 'flux', 'hero', 'warning'],
+            ['eye', 'flux', 'hero', 'eye'],
+            ['eye-slash', 'flux', 'hero', 'eye-slash'],
+            ['globe-alt', 'flux', 'hero', 'globe'],
+            ['loading', 'flux', 'hero', 'circle-notch'],
+            ['magnifying-glass', 'flux', 'hero', 'magnifying-glass'],
+            ['minus', 'flux', 'hero', 'minus'],
+            ['slash', 'flux', 'hero', '- (none, stays hero)'],
+            ['user', 'flux', 'hero', 'user'],
+            ['x-mark', 'flux', 'hero', 'x'],
+        ])
+        ->expectsOutputToContain('Dry run: nothing was changed.')
+        ->assertSuccessful();
+});
+
 it('asks before it changes anything', function () {
     $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
 
