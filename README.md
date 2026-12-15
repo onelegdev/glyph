@@ -87,7 +87,7 @@ Publish the config to pin another version or add a set of your own. Each generat
 php artisan icons:scan
 ```
 
-`icons:scan` reports every icon the project names: the set it is drawn from, how often and in how many files it is used, the concept the map knows it by (which is what a migration needs), and what draws it: an icon file of the application's own, Flux, or nothing at all. It reads the files under `icons.paths` (`resources/views` and `app`), or those given with `--path`.
+`icons:scan` reports every icon the project names: the set it is drawn from, how often and in how many files it is used, the concept the map knows it by (which is what a migration needs), and what draws it: an icon file of the application's own, Flux, or nothing at all. It reads the files under `icons.paths` (`resources/views`, `app` and `config`), or those given with `--path`.
 
 It finds `<flux:icon.x-mark />`, `<flux:icon name="x-mark" />`, and `icon`, `icon:trailing` and `icon:leading` on any Flux component, bound to a string or not. A name an expression chooses (`:icon="$active ? 'check' : 'x-mark'"`) or an array holds (`'icon' => 'home'`) is reported apart, as dynamic, since only a person can tell what reaches Flux.
 

@@ -8,6 +8,7 @@
 
 ### Changed
 
+- `icons.paths` includes `config` by default, so `icons:scan` and `icons:migrate` find icons named in navigation arrays kept in config files. A published `config/icons.php` keeps its own list.
 - `icons:migrate` no longer accepts its plan on its own without a prompt (`-n`, CI): it changes nothing unless `--yes` (`-y`) is given.
 - `icons:migrate --force` is now `--allow-dirty`, so it is not mistaken for Laravel's `--force` that skips a confirmation. `--force` is no longer accepted.
 

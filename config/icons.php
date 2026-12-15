@@ -66,13 +66,15 @@ return [
     |--------------------------------------------------------------------------
     |
     | Where `icons:scan` and `icons:migrate` look for icon references when a
-    | run passes no `--path`.
+    | run passes no `--path`. `config` is here for navigation arrays such as
+    | `'icon' => 'home'` kept in a config file.
     |
     */
 
     'paths' => [
         resource_path('views'),
         app_path(),
+        config_path(),
     ],
 
     /*

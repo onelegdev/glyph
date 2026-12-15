@@ -27,7 +27,7 @@ it('merges the package config', function () {
         ->and(config('icons.target'))->toBe('flux')
         ->and(config('icons.path'))->toBe(resource_path('views/flux/icon'))
         ->and(config('icons.cache'))->toBe(storage_path('framework/icons'))
-        ->and(config('icons.paths'))->toBe([resource_path('views'), app_path()])
+        ->and(config('icons.paths'))->toBe([resource_path('views'), app_path(), config_path()])
         ->and(array_keys(config('icons.sets')))->toBe(['hero', 'lucide', 'tabler', 'phosphor', 'bootstrap', 'remix', 'material'])
         ->and(config('icons.map'))->toBe([]);
 });
