@@ -160,6 +160,8 @@ class StatusCommand extends Command
      * and say whether the set could be checked.
      *
      * @param  array<string, Entry>  $icons
+     *
+     * @phpstan-impure It counts what it finds in $counts and $updated.
      */
     private function report(string $name, array $icons, SetRepository $sets, Target $target, Filesystem $files, Lockfile $lock): bool
     {

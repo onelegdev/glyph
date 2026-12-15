@@ -150,6 +150,8 @@ class AddCommand extends Command
      * Lucide outage says nothing about the Heroicons on the same line.
      *
      * @param  array<string, list<string>>  $groups
+     *
+     * @phpstan-impure It counts what it writes in $written.
      */
     private function addGroups(array $groups, SetRepository $sets, Target $target, Filesystem $files, Lockfile $lock): int
     {
@@ -179,6 +181,8 @@ class AddCommand extends Command
 
     /**
      * Search one set and add icons from it until the user is done.
+     *
+     * @phpstan-impure It counts what it writes in $written.
      */
     private function search(SetRepository $sets, Target $target, Filesystem $files, Lockfile $lock): int
     {
