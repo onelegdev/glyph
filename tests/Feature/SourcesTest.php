@@ -283,6 +283,42 @@ it('refuses to flatten a set whose file names repeat across folders', function (
         ->assertFailed();
 });
 
+it('leaves nothing in the cache when unpacking fails halfway', function () use ($svg) {
+    // The first drawing is written before the second one collides with it.
+    [$document, $tarball] = publishedSet([
+        'icons/System/close-line.svg' => $svg,
+        'icons/Other/close-line.svg' => $svg,
+    ], ['flatten' => true, 'styles' => ['outline' => [24 => '{name}-line.svg']]]);
+
+    fakeRegistry($document, $tarball);
+
+    $this->artisan('icons:add', ['icons' => ['pub.close']])
+        ->expectsOutputToContain('in the same place')
+        ->assertFailed();
+
+    expect(glob($this->cache.'/pub/*'))->toBe([]);
+});
+
+it('replaces drawings fetched one at a time with the whole set, and leaves nothing else behind', function () {
+    githubSet('master');
+
+    $commit = '9c8f0a1de2b34c5d6e7f8091a2b3c4d5e6f70819';
+
+    mkdir($this->cache.'/gh/master/optimized/24/outline', 0777, true);
+    file_put_contents($this->cache.'/gh/master/optimized/24/outline/bell.svg', '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>');
+    file_put_contents($this->cache.'/gh/master.json', json_encode(['repo' => 'tailwindlabs/heroicons', 'ref' => 'master', 'resolved' => $commit, 'complete' => false]));
+
+    Http::fake(['codeload.github.com/tailwindlabs/heroicons/tar.gz/master' => Http::response((string) file_get_contents(fixture('archives/github-heroicons.tar.gz')))]);
+
+    $this->artisan('icons:add', ['--set' => 'gh'])
+        ->expectsSearch('Which gh icon?', search: 'che', answers: ['check'], answer: 'check')
+        ->expectsConfirmation('Add another icon?', 'no')
+        ->assertSuccessful();
+
+    expect(array_map(basename(...), glob($this->cache.'/gh/*')))->toBe(['master', 'master.json'])
+        ->and($this->cache.'/gh/master/optimized/24/solid/check.svg')->toBeFile();
+});
+
 it('keeps the cache out of git', function () use ($svg) {
     [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg]);
 
@@ -545,7 +581,9 @@ it('refuses to top up a cache from another commit than the tag was when it was f
         ->expectsOutputToContain('when it was cached')
         ->assertFailed();
 
-    expect($this->cache.'/gh/v2.2.0/optimized/24/solid/check.svg')->not->toBeFile();
+    expect($this->cache.'/gh/v2.2.0/optimized/24/solid/check.svg')->not->toBeFile()
+        ->and($this->cache.'/gh/v2.2.0/optimized/24/outline/bell.svg')->toBeFile()
+        ->and(array_map(basename(...), glob($this->cache.'/gh/*')))->toBe(['v2.2.0', 'v2.2.0.json']);
 });
 
 it('drops a recorded commit that is not a commit', function () {

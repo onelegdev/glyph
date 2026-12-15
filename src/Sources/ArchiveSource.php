@@ -168,16 +168,26 @@ abstract class ArchiveSource implements IconSource
             return;
         }
 
-        $archive = $this->root().'.tar.gz';
+        // Fetched and unpacked beside the cache under a name of this run's
+        // own, then moved into place whole. An archive that is refused or
+        // fails halfway leaves nothing behind for a later read to find, and
+        // two runs filling the same cache do not write into each other's
+        // files.
+        $root = $this->root();
+        $run = $root.'.'.bin2hex(random_bytes(6));
+        $archive = $run.'.tar.gz';
+        $staging = $run.'.partial';
 
-        $resolved = $this->download($archive);
+        try {
+            $resolved = $this->download($archive);
 
-        $this->unpack($archive);
+            $this->unpack($archive, $staging);
 
-        // Not `unlink`: PHP keeps every archive it has opened in memory, keyed
-        // by filename, for the life of the process. Fetching a second set to
-        // the same path would unpack the first one again.
-        Phar::unlinkArchive($archive);
+            $this->replace($root, $staging);
+        } finally {
+            $this->discard($archive);
+            $this->files->deleteDirectory($staging);
+        }
 
         $this->remember($resolved, complete: true);
     }
@@ -190,7 +200,7 @@ abstract class ArchiveSource implements IconSource
      * directory of it, and writing is the dangerous half: an archive is the one
      * input here that can name where it wants to be put.
      */
-    private function unpack(string $archive): void
+    private function unpack(string $archive, string $root): void
     {
         if (! extension_loaded('phar')) {
             throw new RuntimeException("Unpacking [{$this->set}] needs PHP's phar extension, which is not loaded. Pass --from with a local copy instead.");
@@ -204,7 +214,6 @@ abstract class ArchiveSource implements IconSource
             throw new RuntimeException("The archive for [{$this->set}] at [{$this->reference}] could not be read: {$e->getMessage()}");
         }
 
-        $root = $this->root();
         $written = 0;
         $from = [];
 
@@ -241,6 +250,53 @@ abstract class ArchiveSource implements IconSource
 
         if ($written === 0) {
             throw new RuntimeException("The archive for [{$this->set}] at [{$this->reference}] held nothing under [{$this->path}].");
+        }
+    }
+
+    /**
+     * Put a fully unpacked set where the cache is read from.
+     *
+     * Whatever was there, drawings fetched one at a time, is moved aside
+     * first and dropped once the new tree is in place: `rename()` will not
+     * put a directory over one that holds files.
+     */
+    private function replace(string $root, string $staging): void
+    {
+        $previous = $staging.'.previous';
+
+        if ($this->files->isDirectory($root) && ! $this->files->move($root, $previous)) {
+            throw new RuntimeException("Could not move the old cache of [{$this->set}] at [{$root}] aside to replace it.");
+        }
+
+        if (! $this->files->move($staging, $root)) {
+            if ($this->files->isDirectory($previous)) {
+                $this->files->move($previous, $root);
+            }
+
+            throw new RuntimeException("Could not move the unpacked [{$this->set}] into its cache at [{$root}].");
+        }
+
+        $this->files->deleteDirectory($previous);
+    }
+
+    /**
+     * Delete a fetched archive, and PHP's memory of it.
+     *
+     * Not `unlink` alone: PHP keeps every archive it has opened in memory,
+     * keyed by filename, for the life of the process. `Phar::unlinkArchive()`
+     * clears both, but refuses a file phar cannot read, such as a download
+     * that was refused for its hash, so that one is deleted plainly.
+     */
+    private function discard(string $archive): void
+    {
+        if (! $this->files->exists($archive)) {
+            return;
+        }
+
+        try {
+            Phar::unlinkArchive($archive);
+        } catch (Throwable) {
+            $this->files->delete($archive);
         }
     }
 
