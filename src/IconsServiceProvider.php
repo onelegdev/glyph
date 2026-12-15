@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Onelegdev\Icons;
 
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use Onelegdev\Icons\Console\Commands\AddCommand;
@@ -13,9 +15,11 @@ use Onelegdev\Icons\Console\Commands\ScanCommand;
 use Onelegdev\Icons\Console\Commands\SetsCommand;
 use Onelegdev\Icons\Console\Commands\StatusCommand;
 use Onelegdev\Icons\Mapping\IconMap;
+use Onelegdev\Icons\Sets\IconSet;
 use Onelegdev\Icons\Sets\SetRepository;
 use Onelegdev\Icons\Targets\FluxTarget;
 use Onelegdev\Icons\Targets\Target;
+use Throwable;
 
 class IconsServiceProvider extends ServiceProvider
 {
@@ -62,5 +66,54 @@ class IconsServiceProvider extends ServiceProvider
             SetsCommand::class,
             StatusCommand::class,
         ]);
+
+        AboutCommand::add('Icons', fn (): array => $this->about());
+    }
+
+    /**
+     * The section `php artisan about` shows. It reports a broken config rather
+     * than throwing, since `about` is where someone goes to find out why.
+     *
+     * @return array<string, string>
+     */
+    private function about(): array
+    {
+        $config = $this->app->make('config');
+        $sets = $this->app->make(SetRepository::class);
+
+        $pin = static fn (IconSet $set): string => $set->version === null
+            ? $set->name
+            : $set->name.' '.$set->version.($set->commit === null ? '' : ' ('.substr($set->commit, 0, 7).')');
+
+        try {
+            $set = $pin($sets->get($sets->default()));
+        } catch (Throwable $e) {
+            $set = '<fg=red>'.$e->getMessage().'</>';
+        }
+
+        try {
+            $destination = $this->app->make(Target::class);
+            $path = $destination->directory();
+            $generated = (string) count(Lockfile::read($this->app->make(Filesystem::class), $destination->lockPath())->all());
+        } catch (Throwable $e) {
+            $path = $generated = '<fg=red>'.$e->getMessage().'</>';
+        }
+
+        try {
+            $pinned = implode(', ', array_map($pin, $sets->all()));
+        } catch (Throwable $e) {
+            $pinned = '<fg=red>'.$e->getMessage().'</>';
+        }
+
+        $target = $config->get('icons.target');
+
+        return [
+            'Set' => $set,
+            'Target' => is_string($target) ? $target : get_debug_type($target),
+            'Path' => $path,
+            'Generated' => $generated,
+            'Cache' => $sets->cache(),
+            'Sets' => $pinned,
+        ];
     }
 }

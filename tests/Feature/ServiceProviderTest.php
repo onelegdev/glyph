@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\ServiceProvider;
 use Onelegdev\Icons\Facades\Icons as IconsFacade;
 use Onelegdev\Icons\Icons;
@@ -86,3 +87,37 @@ it('publishes the config file', function (string $tag) {
     expect(array_map(realpath(...), array_keys($paths)))->toBe([realpath(__DIR__.'/../../config/icons.php')])
         ->and(array_values($paths))->toBe([config_path('icons.php')]);
 })->with(['icons', 'icons-config']);
+
+it('adds a section to php artisan about', function () {
+    config(['icons.path' => $path = sys_get_temp_dir().'/icons-about-'.getmypid()]);
+    File::ensureDirectoryExists($path);
+    File::put($path.'/.icons.lock.json', json_encode(['bell' => ['set' => 'hero', 'version' => '2.2.0', 'digest' => 'x']]));
+
+    try {
+        Artisan::call('about', ['--only' => 'icons', '--json' => true]);
+    } finally {
+        File::deleteDirectory($path);
+    }
+
+    $section = json_decode(Artisan::output(), true)['icons'];
+
+    expect($section)->toMatchArray([
+        'set' => 'hero 2.2.0',
+        'target' => 'flux',
+        'path' => $path,
+        'generated' => '1',
+        'cache' => storage_path('framework/icons'),
+    ])->and($section['sets'])->toContain('lucide 1.91.0');
+});
+
+it('reports a broken config in php artisan about rather than failing', function () {
+    config(['icons.set' => 'nope', 'icons.target' => 'svelte']);
+
+    expect(Artisan::call('about', ['--only' => 'icons', '--json' => true]))->toBe(0);
+
+    $section = json_decode(Artisan::output(), true)['icons'];
+
+    expect($section['set'])->toContain('[icons.set] is [nope]')
+        ->and($section['target'])->toBe('svelte')
+        ->and($section['path'])->toContain('the only target is [flux]');
+});
