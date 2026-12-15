@@ -355,6 +355,7 @@ class MigrateCommand extends Command
     {
         $guesses = $this->names($plan->changes, fn (Change $change): bool => $change->status === Status::Guess && ! $change->migrates);
         $missing = $this->names($plan->changes, fn (Change $change): bool => $change->status === Status::Missing);
+        $fallen = $this->names($plan->changes, fn (Change $change): bool => $change->status === Status::Flux && $change->renames());
         $dynamic = $this->names($plan->changes, fn (Change $change): bool => $change->renames() && $change->dynamic() > 0);
 
         if ($guesses !== '') {
@@ -363,6 +364,10 @@ class MigrateCommand extends Command
 
         if ($missing !== '') {
             $this->components->warn("[{$plan->to}] has nothing for {$missing}, so they are drawn as before.");
+        }
+
+        if ($fallen !== '') {
+            $this->components->warn("[{$plan->to}] has nothing for {$fallen}, so they were rewritten to the Heroicons Flux draws itself.");
         }
 
         if ($dynamic !== '') {
@@ -396,7 +401,11 @@ class MigrateCommand extends Command
             $this->table(['Icon', 'Set', $heading, 'Uses'], array_map(fn (Change $change): array => [
                 $change->name,
                 $change->set,
-                $change->target.($change->status === Status::Guess ? ' (guess)' : ''),
+                $change->target.match ($change->status) {
+                    Status::Guess => ' (guess)',
+                    Status::Flux => " (Flux's own)",
+                    default => '',
+                },
                 $this->uses($change),
             ], array_values($migrating)));
         }
@@ -503,6 +512,7 @@ class MigrateCommand extends Command
                 match ($change->status) {
                     Status::Mapped => (string) $change->target,
                     Status::Skipped => "- (stays {$change->set})",
+                    Status::Flux => '- (none, Flux draws its own)',
                     default => "- (none, stays {$change->set})",
                 },
             ], array_values($plan->flux)));

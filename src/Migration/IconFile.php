@@ -42,7 +42,7 @@ final readonly class IconFile
 
     /**
      * @param  string  $name  The name the file is written under, which is what Blade and Flux ask for.
-     * @param  string  $drawing  The target set's name for what it draws.
+     * @param  string  $drawing  The target set's name for what it draws, or Flux's where Flux draws it.
      * @param  string|null  $class  Classes the icon needs whichever set draws it.
      * @param  bool  $flux  Whether Flux asks for it by name inside its own components.
      * @param  string|null  $replaces  The set of the file it replaces or removes.

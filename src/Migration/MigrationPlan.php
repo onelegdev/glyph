@@ -20,6 +20,8 @@ use Onelegdev\Icons\Sets\Manifest;
  * map, or where the map does not say, by a name the target set also draws,
  * which is a guess until somebody accepts it. Each place the name is written
  * out is rewritten to the target's name, and the target's icon is generated.
+ * Where the target set has nothing for it, but Flux draws the same icon as a
+ * Heroicon, the name is rewritten to the Heroicon's, and Flux draws it.
  *
  * Every name Flux asks for inside its own components is generated from the
  * target set under the name Flux asks for: Lucide's `x` written as `x-mark`.
@@ -104,7 +106,7 @@ final readonly class MigrationPlan
             $name = (string) $name;
             $set = $named[0]->set ?? $classifier->classify($name);
 
-            [$status, $target, $concept] = self::carry($name, $set, $to, $from, $map, $classifier, $manifest);
+            [$status, $target, $concept] = self::carry($name, $set, $to, $from, $map, $classifier, $flux, $manifest, $shadowOnly);
 
             $changes[$name] = new Change(
                 $name,
@@ -112,7 +114,7 @@ final readonly class MigrationPlan
                 $status,
                 $target,
                 $concept,
-                $status === Status::Mapped || ($status === Status::Guess && $acceptGuesses),
+                $status === Status::Mapped || $status === Status::Flux || ($status === Status::Guess && $acceptGuesses),
                 $named,
             );
         }
@@ -126,22 +128,23 @@ final readonly class MigrationPlan
 
         foreach ($fluxChanges as $change) {
             if ($change->migrates && $change->target !== null) {
-                self::need($needs, $conflicts, $change->name, $change->target, $change->concept?->class, true);
+                self::need($needs, $conflicts, $change->name, $change->target, $change->concept?->class, true, $change->status === Status::Flux);
             }
         }
 
         foreach ($changes as $change) {
             if ($change->migrates && $change->target !== null) {
-                self::need($needs, $conflicts, $shadowOnly ? $change->name : $change->target, $change->target, $change->concept?->class, false);
+                self::need($needs, $conflicts, $shadowOnly ? $change->name : $change->target, $change->target, $change->concept?->class, false, $change->status === Status::Flux);
             }
         }
 
         $files = [];
 
-        foreach ($needs as $name => [$drawing, $class, $forFlux]) {
+        foreach ($needs as $name => [$drawing, $class, $forFlux, $byFlux]) {
             $name = (string) $name;
 
-            [$action, $replaces] = self::action($name, $drawing, $to, $classifier, $flux);
+            // Drawn by Flux, the file is what a move to Heroicons makes it.
+            [$action, $replaces] = self::action($name, $drawing, $byFlux ? Classifier::FLUX_SET : $to, $classifier, $flux);
 
             $files[$name] = new IconFile($name, $drawing, $class, $forFlux, $action, $replaces);
         }
@@ -170,7 +173,7 @@ final readonly class MigrationPlan
      *
      * @return array{0: Status, 1: string|null, 2: Concept|null}
      */
-    private static function carry(string $name, string $set, string $to, ?string $from, IconMap $map, Classifier $classifier, ?Manifest $manifest): array
+    private static function carry(string $name, string $set, string $to, ?string $from, IconMap $map, Classifier $classifier, FluxInternals $flux, ?Manifest $manifest, bool $shadowOnly): array
     {
         // The set's own name for it: Lucide's `house`, where this package drew
         // it as `home` because a migration rewrote nothing.
@@ -200,12 +203,36 @@ final readonly class MigrationPlan
         }
 
         if ($concept?->lacks($to) === true) {
-            return [Status::Missing, null, $concept];
+            return self::missing($name, $set, $to, $concept, $flux, $shadowOnly);
         }
 
         $guess = $manifest?->resolve($drawing);
 
-        return $guess === null ? [Status::Missing, null, $concept] : [Status::Guess, $guess, $concept];
+        return $guess === null ? self::missing($name, $set, $to, $concept, $flux, $shadowOnly) : [Status::Guess, $guess, $concept];
+    }
+
+    /**
+     * What becomes of a name the target set has nothing for.
+     *
+     * Flux draws every Heroicon, so a name of another set is rewritten to the
+     * Heroicon that stands for the same thing, which Flux draws: Bootstrap
+     * draws no spinner, so Lucide's `loader-circle` becomes Flux's `loading`
+     * rather than going on drawing the set the project is leaving. Drawn
+     * under the name the project writes, with `--shadow-only`, that works only
+     * where the two names are one, since Flux draws a Heroicon by its own.
+     *
+     * @return array{0: Status, 1: string|null, 2: Concept|null}
+     */
+    private static function missing(string $name, string $set, string $to, ?Concept $concept, FluxInternals $flux, bool $shadowOnly): array
+    {
+        $heroicon = $concept?->name(Classifier::FLUX_SET);
+
+        $flies = $heroicon !== null
+            && ! in_array($set, [$to, Classifier::FLUX_SET, Classifier::CUSTOM], true)
+            && in_array($heroicon, $flux->icons(), true)
+            && (! $shadowOnly || $heroicon === $name);
+
+        return $flies ? [Status::Flux, $heroicon, $concept] : [Status::Missing, null, $concept];
     }
 
     /**
@@ -228,13 +255,13 @@ final readonly class MigrationPlan
             $set = $classifier->classify($name);
             $target = $concept->name($to);
 
-            $status = match (true) {
-                $from !== null && $set !== $from && $set !== $to => Status::Skipped,
-                $target === null => Status::Missing,
-                default => Status::Mapped,
+            [$status, $target] = match (true) {
+                $from !== null && $set !== $from && $set !== $to => [Status::Skipped, $target],
+                $target === null => self::missing($name, $set, $to, $concept, $flux, false),
+                default => [Status::Mapped, $target],
             };
 
-            $changes[$name] = new Change($name, $set, $status, $target, $concept, $status === Status::Mapped);
+            $changes[$name] = new Change($name, $set, $status, $target, $concept, $status === Status::Mapped || $status === Status::Flux);
         }
 
         ksort($changes, SORT_STRING);
@@ -246,26 +273,29 @@ final readonly class MigrationPlan
      * Record that an icon file has to draw something, and where it would have
      * to draw two things at once.
      *
-     * @param  array<string, array{0: string, 1: string|null, 2: bool}>  $needs
+     * @param  array<string, array{0: string, 1: string|null, 2: bool, 3: bool}>  $needs
      * @param  list<string>  $conflicts
+     * @param  bool  $byFlux  Whether Flux draws it, as a Heroicon, rather than the target set.
      */
-    private static function need(array &$needs, array &$conflicts, string $name, string $drawing, ?string $class, bool $forFlux): void
+    private static function need(array &$needs, array &$conflicts, string $name, string $drawing, ?string $class, bool $forFlux, bool $byFlux): void
     {
         $had = $needs[$name] ?? null;
 
         if ($had === null) {
-            $needs[$name] = [$drawing, $class, $forFlux];
+            $needs[$name] = [$drawing, $class, $forFlux, $byFlux];
 
             return;
         }
 
-        if ($had[0] !== $drawing) {
-            $conflicts[] = "[{$name}] would have to draw both [{$had[0]}] and [{$drawing}]. Give one of them another name in [icons.map].";
+        if ($had[0] !== $drawing || $had[3] !== $byFlux) {
+            $draws = fn (string $drawing, bool $byFlux): string => $byFlux ? "Flux's {$drawing}" : $drawing;
+
+            $conflicts[] = "[{$name}] would have to draw both [{$draws($had[0], $had[3])}] and [{$draws($drawing, $byFlux)}]. Give one of them another name in [icons.map].";
 
             return;
         }
 
-        $needs[$name] = [$drawing, $had[1] ?? $class, $had[2] || $forFlux];
+        $needs[$name] = [$drawing, $had[1] ?? $class, $had[2] || $forFlux, $byFlux];
     }
 
     /**

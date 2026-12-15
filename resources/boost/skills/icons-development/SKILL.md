@@ -55,7 +55,7 @@ php artisan icons:migrate --to=lucide
 ```
 
 - commit first: `icons:migrate` refuses uncommitted files it would change, so `git diff` shows the migration and `git checkout` undoes it
-- read the dry run: it lists renames, guesses (moved only with `--accept-guesses`), names the target set lacks, and dynamic references
+- read the dry run: it lists renames, guesses (moved only with `--accept-guesses`), names the target set lacks (rewritten to the Heroicon Flux draws, marked `Flux's own`, where there is one), and dynamic references
 - it rewrites names written out in Flux tags and icon attributes (`<flux:icon.x-mark />`, `icon="x-mark"`, `:icon="'x-mark'"`), generates the target set's icons, draws the icons Flux uses inside its own components under the names Flux asks for, and sets `icons.set` in a published config
 - after it runs, change each reported dynamic reference (`:icon="$x"`, `'icon' => 'home'`) by hand to the name the report gives; its icon is already generated
 - `--shadow-only` rewrites no views and draws the target set under the names the project already uses

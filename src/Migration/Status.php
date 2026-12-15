@@ -23,9 +23,15 @@ enum Status: string
 
     /**
      * The target set has nothing for it, or nothing the map or a name can
-     * find. It stays as it is.
+     * find, and Flux draws nothing in its place. It stays as it is.
      */
     case Missing = 'missing';
+
+    /**
+     * The target set has nothing for it, but Flux draws the same icon itself
+     * by its Heroicons name. The name is rewritten to that, and Flux draws it.
+     */
+    case Flux = 'flux';
 
     /**
      * Already drawn from the target set.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
+use Onelegdev\Icons\Facades\Icons;
 use Symfony\Component\Process\Process;
 
 /**
@@ -60,6 +61,28 @@ function toLucide(string $project, array $options = []): array
         '--force' => true,
         ...$options,
     ];
+}
+
+/**
+ * A directory with a drawing of every Bootstrap icon the map names, and of
+ * these, to migrate to Bootstrap from without fetching it.
+ *
+ * @param  list<string>  $also
+ */
+function bootstrapDrawings(string $workspace, array $also = []): string
+{
+    $directory = $workspace.'/bootstrap';
+    $files = new Filesystem;
+
+    $files->ensureDirectoryExists($directory);
+
+    foreach ([...array_map(fn ($concept): ?string => $concept->name('bootstrap'), Icons::map()->concepts()), ...$also] as $name) {
+        if ($name !== null) {
+            $files->put("{$directory}/{$name}.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h14v14H1z"/></svg>');
+        }
+    }
+
+    return $directory;
 }
 
 /**
@@ -260,6 +283,108 @@ it('leaves Flux its own icon where the target set draws nothing for it', functio
         ])
         ->expectsOutputToContain('Dry run: nothing was changed.')
         ->assertSuccessful();
+});
+
+it('removes the icon of the set it leaves where the target set has nothing for Flux', function () {
+    $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
+    $icons = config('icons.path');
+
+    $this->artisan('icons:migrate', toLucide($project))
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->assertSuccessful();
+
+    expect(lockOf($icons)['loading'])->toMatchArray(['set' => 'lucide', 'name' => 'loader-circle']);
+
+    $bootstrap = bootstrapDrawings($this->workspace());
+
+    // Bootstrap draws no spinner, so Flux draws its own once Lucide's is gone.
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => $bootstrap, '--force' => true])
+        ->expectsTable(['Icon', 'Used by', 'Set', 'Bootstrap'], [
+            ['check', 'flux', 'lucide', 'check-lg'],
+            ['chevron-down', 'flux', 'lucide', 'chevron-down'],
+            ['chevron-left', 'flux', 'lucide', 'chevron-left'],
+            ['chevron-right', 'flux', 'lucide', 'chevron-right'],
+            ['chevron-up', 'flux', 'lucide', 'chevron-up'],
+            ['clipboard-document', 'flux', 'lucide', 'clipboard'],
+            ['clipboard-document-check', 'flux', 'lucide', 'clipboard-check'],
+            ['exclamation-triangle', 'flux', 'lucide', 'exclamation-triangle'],
+            ['eye', 'flux', 'lucide', 'eye'],
+            ['eye-slash', 'flux', 'lucide', 'eye-slash'],
+            ['globe-alt', 'flux', 'lucide', 'globe'],
+            ['loading', 'flux', 'lucide', '- (none, Flux draws its own)'],
+            ['magnifying-glass', 'flux', 'lucide', 'search'],
+            ['minus', 'flux', 'lucide', 'dash-lg'],
+            ['slash', 'flux', 'lucide', 'slash-lg'],
+            ['user', 'flux', 'lucide', 'person'],
+            ['x-mark', 'flux', 'lucide', 'x-lg'],
+        ])
+        ->expectsConfirmation('Migrate the project to [bootstrap]?', 'yes')
+        ->assertSuccessful();
+
+    expect(file_exists($icons.'/loading.blade.php'))->toBeFalse()
+        ->and(lockOf($icons))->not->toHaveKey('loading')
+        ->and(lockOf($icons)['x-mark'])->toMatchArray(['set' => 'bootstrap', 'name' => 'x-lg'])
+        ->and(view_of($project, 'nav.blade.php'))->toBe('<flux:icon.house />')
+        ->and(lockOf($icons)['house']['set'])->toBe('bootstrap');
+});
+
+it("rewrites the project's names to the Heroicons Flux draws where the target set has nothing for them", function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+    $icons = config('icons.path');
+
+    $this->artisan('icons:migrate', toLucide($project))
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->assertSuccessful();
+
+    expect(view_of($project, 'pages/settings/two-factor-setup-modal.blade.php'))->toContain('<flux:icon.loader-circle/>');
+
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => bootstrapDrawings($this->workspace()), '--force' => true])
+        ->expectsOutputToContain("loading (Flux's own)")
+        ->expectsConfirmation('Migrate the project to [bootstrap]?', 'yes')
+        ->expectsOutputToContain('[bootstrap] has nothing for loader-circle, so they were rewritten to the Heroicons Flux draws itself.')
+        ->assertSuccessful();
+
+    // The kit's spinners are Flux's again, as they were before Lucide, and
+    // no Lucide spinner is left to draw.
+    $modal = view_of($project, 'pages/settings/two-factor-setup-modal.blade.php');
+
+    expect($modal)->toContain('<flux:icon.loading/>')
+        ->toContain('<flux:icon.loading variant="mini"/>')
+        ->not->toContain('loader-circle')
+        ->and(file_exists($icons.'/loading.blade.php'))->toBeFalse()
+        ->and(file_exists($icons.'/loader-circle.blade.php'))->toBeFalse()
+        ->and(lockOf($icons))->not->toHaveKeys(['loading', 'loader-circle']);
+});
+
+it("draws Flux's spinner under the project's name with --shadow-only only where the names are one", function () {
+    $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.loading /> <flux:icon.home />']);
+
+    $this->artisan('icons:migrate', toLucide($project, ['--shadow-only' => true]))
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->assertSuccessful();
+
+    // `loading` draws Lucide's spinner under Flux's name, which Flux draws
+    // itself once that is gone.
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => bootstrapDrawings($this->workspace()), '--shadow-only' => true, '--force' => true])
+        ->expectsConfirmation('Migrate the project to [bootstrap]?', 'yes')
+        ->assertSuccessful();
+
+    expect(view_of($project, 'nav.blade.php'))->toBe('<flux:icon.loading /> <flux:icon.home />')
+        ->and(file_exists(config('icons.path').'/loading.blade.php'))->toBeFalse()
+        ->and(lockOf(config('icons.path'))['home'])->toMatchArray(['set' => 'bootstrap', 'name' => 'house']);
+});
+
+it("keeps somebody's own spinner where the target set has nothing for Flux", function () {
+    $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
+
+    file_put_contents(config('icons.path').'/loading.blade.php', '<svg data-flux-icon><circle r="4"/></svg>');
+
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--dry-run' => true, '--force' => true])
+        ->expectsOutputToContain('Dry run: nothing was changed.')
+        ->doesntExpectOutputToContain('Flux draws its own')
+        ->assertSuccessful();
+
+    expect(file_exists(config('icons.path').'/loading.blade.php'))->toBeTrue();
 });
 
 it('asks before it changes anything', function () {

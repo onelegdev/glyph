@@ -104,7 +104,7 @@ php artisan icons:migrate --to=lucide
 - Each name Flux asks for inside its components, like the `x-mark` that closes a modal, is generated from the target set under the name Flux asks for. Flux reads `resources/views/flux/icon` ahead of its own icons, so its components draw Lucide without being published.
 - Icon files this package wrote for names the migration rewrote away are removed, and `icons.set` is set to the target in a published config.
 
-The map says what each icon is called in each set, so `x-mark` becomes `x` and `cog` becomes `settings`. Where it does not say, but the target set draws an icon by the same name, that is a guess, which only `--accept-guesses` migrates. A name the target set has nothing for, an icon file that credits no set (somebody's own drawing), and a name an expression or array chooses are left as they are and reported, the last with the name to change it to by hand. Its icon is generated, so changing the name is all it takes.
+The map says what each icon is called in each set, so `x-mark` becomes `x` and `cog` becomes `settings`. Where it does not say, but the target set draws an icon by the same name, that is a guess, which only `--accept-guesses` migrates. Where the target set has nothing for an icon, but Flux draws the same thing as a Heroicon, the name is rewritten to the Heroicon's, so it does not go on drawing the set the project is leaving. Any other name the target set has nothing for, an icon file that credits no set (somebody's own drawing), and a name an expression or array chooses are left as they are and reported, the last with the name to change it to by hand. Its icon is generated, so changing the name is all it takes.
 
 The plan is shown first, and nothing changes until you confirm it. The files it changes must be committed to git, so `git diff` shows the migration and `git checkout` undoes it; `--force` skips that check. Migrating back to Heroicons needs nothing fetched: Flux draws every Heroicon itself, and the files in its way are removed.
 
@@ -127,9 +127,9 @@ What Flux draws as inline SVG, like the toast's status icons, is reported but ca
 
 The map names each icon by what it stands for, and says what every set calls it: `close` is `x-mark` in Heroicons, `x` in Lucide, Tabler and Phosphor, `x-lg` in Bootstrap Icons, and `close` in Remix Icon and Material Symbols. It covers every icon Flux, Flux Pro and the Livewire starter kit draw by name, in all seven sets.
 
-A few sets draw nothing for one of them, and there Flux keeps drawing its own Heroicon:
+A few sets draw nothing for one of them, and there Flux draws its own Heroicon. Moving from Lucide to Bootstrap Icons, the project's `loader-circle` is rewritten to `loading`, and the Lucide spinner an earlier migration drew under `loading` is removed, so Flux's own takes its place:
 
-| Set | Flux keeps |
+| Set | Flux draws its own |
 | --- | --- |
 | Phosphor | `clipboard-document-check` (a copyable input, once copied), `slash` (between breadcrumbs) |
 | Bootstrap Icons | `loading`: its spinners are CSS, not drawings |
@@ -147,7 +147,7 @@ Add rows, or change them, in `icons.map` of a published config. A row for a conc
 ],
 ```
 
-`null` says a set has nothing for the concept, which a migration reports rather than guesses at. A list names the icon to draw first, then other names the set uses for the same thing.
+`null` says a set has nothing for the concept, which a migration reports rather than guesses at, and where Flux draws the concept's Heroicon, draws that instead. A list names the icon to draw first, then other names the set uses for the same thing.
 
 ### Keeping icons up to date
 
