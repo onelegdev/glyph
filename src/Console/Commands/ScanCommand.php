@@ -36,7 +36,8 @@ class ScanCommand extends Command
 
     protected $signature = 'icons:scan
         {--path=* : A file or directory to scan instead of [icons.paths]}
-        {--json : Print the report as JSON, for CI}';
+        {--json : Print the report as JSON, for CI}
+        {--fail-on-missing : Exit with a failure when a used icon has no file and is not drawn by Flux}';
 
     protected $description = 'Report every icon the project uses, the set each is drawn from, and whether the map can migrate it';
 
@@ -60,13 +61,25 @@ class ScanCommand extends Command
                 json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
                 OutputInterface::OUTPUT_RAW,
             );
-
-            return self::SUCCESS;
+        } else {
+            $this->render($report);
         }
 
-        $this->render($report);
+        return $this->option('fail-on-missing') && $this->missing($report) !== [] ? self::FAILURE : self::SUCCESS;
+    }
 
-        return self::SUCCESS;
+    /**
+     * The icons the project uses that nothing draws, so they render nothing.
+     *
+     * @param  Report  $report
+     * @return list<string>
+     */
+    private function missing(array $report): array
+    {
+        return array_column(array_filter(
+            $report['icons'],
+            fn (array $icon): bool => $icon['drawn_by'] === 'missing' && $icon['uses'] > 0,
+        ), 'name');
     }
 
     /**
@@ -247,10 +260,7 @@ class ScanCommand extends Command
             }
         }
 
-        $missing = array_column(array_filter(
-            $report['icons'],
-            fn (array $icon): bool => $icon['drawn_by'] === 'missing' && $icon['uses'] > 0,
-        ), 'name');
+        $missing = $this->missing($report);
 
         if ($missing !== []) {
             $this->newLine();

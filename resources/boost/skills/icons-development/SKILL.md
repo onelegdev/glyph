@@ -54,6 +54,7 @@ php artisan icons:migrate --to=lucide --dry-run
 php artisan icons:migrate --to=lucide
 ```
 
+- in CI, `php artisan icons:scan --fail-on-missing` fails when a used icon has no file and is not drawn by Flux
 - commit first: `icons:migrate` refuses uncommitted files it would change, so `git diff` shows the migration and `git checkout` undoes it
 - read the dry run: it lists renames, guesses (moved only with `--accept-guesses`), names the target set lacks (rewritten to the Heroicon Flux draws, marked `Flux's own`, where there is one), and dynamic references
 - it rewrites names written out in Flux tags and icon attributes (`<flux:icon.x-mark />`, `icon="x-mark"`, `:icon="'x-mark'"`), generates the target set's icons, draws the icons Flux uses inside its own components under the names Flux asks for, and sets `icons.set` in a published config

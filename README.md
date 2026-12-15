@@ -91,7 +91,7 @@ It finds `<flux:icon.x-mark />`, `<flux:icon name="x-mark" />`, and `icon`, `ico
 
 A name's set is read from the lockfile, for an icon this package wrote; from the credit in an icon file's header, the way `flux:icon` and the starter kit write it; from Flux, which draws every Heroicon; and from the sets' manifests, the application's own set first. A name none of them know is `custom`.
 
-The report also lists the icons Flux draws by name inside its own components, like the `x-mark` that closes a modal, and the ones it draws inline, which no icon file reaches. Add `--json` for a report CI can read.
+The report also lists the icons Flux draws by name inside its own components, like the `x-mark` that closes a modal, and the ones it draws inline, which no icon file reaches. Add `--json` for a report CI can read, and `--fail-on-missing` to exit with a failure when a used icon has no file and is not drawn by Flux.
 
 ### Migrating a project
 

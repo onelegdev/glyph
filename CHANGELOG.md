@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/onelegdev/icons/compare/v0.1.0...main)
 
+### Added
+
+- `icons:scan --fail-on-missing` exits with a failure when a used icon has no file and is not drawn by Flux, for CI.
+
 ### Changed
 
 - `icons:migrate` no longer accepts its plan on its own without a prompt (`-n`, CI): it changes nothing unless `--yes` (`-y`) is given.

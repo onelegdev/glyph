@@ -178,6 +178,24 @@ it('warns about an icon nothing draws', function () {
         ->assertSuccessful();
 });
 
+it('fails on an icon nothing draws when asked to', function (bool $json) {
+    $project = emptyProject($this->workspace());
+
+    file_put_contents($project.'/resources/views/nav.blade.php', '<flux:navlist.item icon="house" />');
+
+    $this->artisan('icons:scan', ['--path' => [$project.'/resources/views'], '--json' => $json, '--fail-on-missing' => true])
+        ->assertFailed();
+})->with(['table' => false, 'json' => true]);
+
+it('passes with --fail-on-missing when every icon is drawn', function () {
+    $project = emptyProject($this->workspace());
+
+    file_put_contents($project.'/resources/views/nav.blade.php', '<flux:icon.home />');
+
+    $this->artisan('icons:scan', ['--path' => [$project.'/resources/views'], '--json' => true, '--fail-on-missing' => true])
+        ->assertSuccessful();
+});
+
 it('reports what Flux draws inside its components, and what this application draws in its place', function () {
     $project = emptyProject($this->workspace());
 
