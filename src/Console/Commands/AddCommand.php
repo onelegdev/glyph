@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands;
+namespace Onelegdev\Glyph\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
-use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
-use Onelegdev\Icons\Console\Commands\Concerns\ReadsOptions;
-use Onelegdev\Icons\IconName;
-use Onelegdev\Icons\Lockfile;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sets\SetRepository;
-use Onelegdev\Icons\Sources\IconSource;
-use Onelegdev\Icons\Targets\Target;
+use Onelegdev\Glyph\Console\Commands\Concerns\ReadsLockfile;
+use Onelegdev\Glyph\Console\Commands\Concerns\ReadsOptions;
+use Onelegdev\Glyph\IconName;
+use Onelegdev\Glyph\Lockfile;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sets\SetRepository;
+use Onelegdev\Glyph\Sources\IconSource;
+use Onelegdev\Glyph\Targets\Target;
 use RuntimeException;
 
 use function Laravel\Prompts\confirm;
@@ -35,9 +35,9 @@ class AddCommand extends Command
     use ReadsLockfile;
     use ReadsOptions;
 
-    protected $signature = 'icons:add
+    protected $signature = 'glyph:add
         {icons?* : The icons to add, as bell or lucide.bell}
-        {--set= : The set to read names without a prefix from, instead of [icons.set]}
+        {--set= : The set to read names without a prefix from, instead of [glyph.set]}
         {--from= : A directory of SVGs to read instead of fetching the set}
         {--ref= : The version or ref to read instead of the one the set pins}
         {--offline : Read only what is already cached, and fail rather than fetch}
@@ -66,7 +66,7 @@ class AddCommand extends Command
         }
 
         if ($groups === [] && ! $this->input->isInteractive()) {
-            $this->components->error('Name at least one icon, like `php artisan icons:add lucide.bell`.');
+            $this->components->error('Name at least one icon, like `php artisan glyph:add lucide.bell`.');
 
             return self::FAILURE;
         }
@@ -107,7 +107,7 @@ class AddCommand extends Command
                 [$set, $name] = explode('.', $icon, 2);
 
                 if (! $sets->has($set)) {
-                    throw new InvalidArgumentException("[{$icon}] names the set [{$set}], which is not configured in [icons.sets].");
+                    throw new InvalidArgumentException("[{$icon}] names the set [{$set}], which is not configured in [glyph.sets].");
                 }
             } else {
                 [$set, $name] = [$fallback ??= $this->fallback($sets), $icon];
@@ -137,7 +137,7 @@ class AddCommand extends Command
         }
 
         if (! $sets->has($option)) {
-            throw new InvalidArgumentException("--set names [{$option}], which is not configured in [icons.sets].");
+            throw new InvalidArgumentException("--set names [{$option}], which is not configured in [glyph.sets].");
         }
 
         return $option;

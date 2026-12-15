@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Sources;
+namespace Onelegdev\Glyph\Sources;
 
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
@@ -44,7 +44,7 @@ abstract class ArchiveSource implements IconSource
     private ?DirectorySource $directory = null;
 
     /**
-     * @param  string  $set  The set's name in `icons.sets`, for anything this has to say out loud.
+     * @param  string  $set  The set's name in `glyph.sets`, for anything this has to say out loud.
      * @param  string  $reference  The release asked for: a version for a package, a tag, branch or commit for a repository.
      * @param  string  $path  The subdirectory of the archive the set lives in, if any.
      * @param  string  $base  Where fetched sets are cached.

@@ -10,7 +10,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | The set this application draws its icons from, as a key of `sets` below.
-    | `icons:add` reads from it when a run names no set, and `icons:migrate`
+    | `glyph:add` reads from it when a run names no set, and `glyph:migrate`
     | writes the set it migrated to back here.
     |
     */
@@ -44,7 +44,7 @@ return [
     |
     */
 
-    'cache' => storage_path('framework/icons'),
+    'cache' => storage_path('framework/glyph'),
 
     /*
     |--------------------------------------------------------------------------
@@ -65,7 +65,7 @@ return [
     | Scan Paths
     |--------------------------------------------------------------------------
     |
-    | Where `icons:scan` and `icons:migrate` look for icon references when a
+    | Where `glyph:scan` and `glyph:migrate` look for icon references when a
     | run passes no `--path`. `config` is here for navigation arrays such as
     | `'icon' => 'home'` kept in a config file.
     |

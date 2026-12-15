@@ -2,46 +2,46 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons;
+namespace Onelegdev\Glyph;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
-use Onelegdev\Icons\Console\Commands\AddCommand;
-use Onelegdev\Icons\Console\Commands\MigrateCommand;
-use Onelegdev\Icons\Console\Commands\ScanCommand;
-use Onelegdev\Icons\Console\Commands\SetsCommand;
-use Onelegdev\Icons\Console\Commands\StatusCommand;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sets\SetRepository;
-use Onelegdev\Icons\Targets\FluxTarget;
-use Onelegdev\Icons\Targets\Target;
+use Onelegdev\Glyph\Console\Commands\AddCommand;
+use Onelegdev\Glyph\Console\Commands\MigrateCommand;
+use Onelegdev\Glyph\Console\Commands\ScanCommand;
+use Onelegdev\Glyph\Console\Commands\SetsCommand;
+use Onelegdev\Glyph\Console\Commands\StatusCommand;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sets\SetRepository;
+use Onelegdev\Glyph\Targets\FluxTarget;
+use Onelegdev\Glyph\Targets\Target;
 use Throwable;
 
-class IconsServiceProvider extends ServiceProvider
+class GlyphServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
      */
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/icons.php', 'icons');
+        $this->mergeConfigFrom(__DIR__.'/../config/glyph.php', 'glyph');
 
         $this->app->singleton(SetRepository::class);
-        $this->app->singleton(Icons::class);
+        $this->app->singleton(Glyph::class);
 
-        // Built on every resolve, so `icons.map` changed at run time is the map.
-        $this->app->bind(IconMap::class, fn (Application $app): IconMap => $app->make(Icons::class)->map());
+        // Built on every resolve, so `glyph.map` changed at run time is the map.
+        $this->app->bind(IconMap::class, fn (Application $app): IconMap => $app->make(Glyph::class)->map());
 
         $this->app->bind(Target::class, function (Application $app): Target {
-            $target = $app->make('config')->get('icons.target');
+            $target = $app->make('config')->get('glyph.target');
 
             return match ($target) {
                 'flux' => $app->make(FluxTarget::class),
-                default => throw new InvalidArgumentException('[icons.target] is ['.(is_string($target) ? $target : get_debug_type($target)).'], and the only target is [flux].'),
+                default => throw new InvalidArgumentException('[glyph.target] is ['.(is_string($target) ? $target : get_debug_type($target)).'], and the only target is [flux].'),
             };
         });
     }
@@ -56,8 +56,8 @@ class IconsServiceProvider extends ServiceProvider
         }
 
         $this->publishes([
-            __DIR__.'/../config/icons.php' => config_path('icons.php'),
-        ], ['icons', 'icons-config']);
+            __DIR__.'/../config/glyph.php' => config_path('glyph.php'),
+        ], ['glyph', 'glyph-config']);
 
         $this->commands([
             AddCommand::class,
@@ -67,7 +67,7 @@ class IconsServiceProvider extends ServiceProvider
             StatusCommand::class,
         ]);
 
-        AboutCommand::add('Icons', fn (): array => $this->about());
+        AboutCommand::add('Glyph', fn (): array => $this->about());
     }
 
     /**
@@ -105,7 +105,7 @@ class IconsServiceProvider extends ServiceProvider
             $pinned = '<fg=red>'.$e->getMessage().'</>';
         }
 
-        $target = $config->get('icons.target');
+        $target = $config->get('glyph.target');
 
         return [
             'Set' => $set,

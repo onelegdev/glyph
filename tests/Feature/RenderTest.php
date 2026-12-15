@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 it('renders a Lucide icon in every variant Flux asks for', function (string $variant, string $size, string $stroke) {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     $html = Blade::render('<flux:icon.bell variant="'.$variant.'" />');
 
@@ -36,7 +36,7 @@ it('renders a Lucide icon in every variant Flux asks for', function (string $var
 ]);
 
 it('renders the drawing a set made for each variant', function (string $variant, string $viewBox) {
-    $this->artisan('icons:add', ['icons' => ['hero.x-mark'], '--from' => fixture('sets/hero')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['hero.x-mark'], '--from' => fixture('sets/hero')])->assertSuccessful();
 
     expect(Blade::render('<flux:icon.x-mark variant="'.$variant.'" />'))
         ->toContain("viewBox=\"{$viewBox}\"");
@@ -47,7 +47,7 @@ it('renders the drawing a set made for each variant', function (string $variant,
 ]);
 
 it('renders the outline for a variant Flux does not know, rather than throwing', function () {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     expect(Blade::render('<flux:icon.bell variant="huge" />'))
         ->toContain('[:where(&amp;)]:size-6')
@@ -55,7 +55,7 @@ it('renders the outline for a variant Flux does not know, rather than throwing',
 });
 
 it('is the icon a Flux component draws when it is given the name', function () {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     expect(Blade::render('<flux:button icon="bell">Ring</flux:button>'))
         ->toContain('d="M10.268 21a2 2 0 0 0 3.464 0"');
@@ -66,7 +66,7 @@ it('is the icon a Flux component draws when it is given the name', function () {
 });
 
 it('passes classes and attributes through to the svg', function () {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     expect(Blade::render('<flux:icon.bell class="size-12 text-red-500" data-test="ring" />'))
         ->toContain('size-12 text-red-500')
@@ -82,7 +82,7 @@ function migratedToLucide(string $workspace, string $project): string
 
     (new Filesystem)->copyDirectory($project, $copy);
 
-    config(['icons.path' => $copy.'/resources/views/flux/icon', 'icons.set' => 'hero']);
+    config(['glyph.path' => $copy.'/resources/views/flux/icon', 'glyph.set' => 'hero']);
 
     View::prependNamespace(hash('xxh128', 'flux'), $copy.'/resources/views/flux');
 
@@ -100,7 +100,7 @@ it('draws the close button inside a Flux modal from the set the project migrated
 
     migratedToLucide($this->workspace(), $project);
 
-    $this->artisan('icons:migrate', ['--to' => 'lucide', '--path' => [$this->workspace().'/project/resources/views'], '--source' => fixture('sets/lucide-map'), '--allow-dirty' => true])
+    $this->artisan('glyph:migrate', ['--to' => 'lucide', '--path' => [$this->workspace().'/project/resources/views'], '--source' => fixture('sets/lucide-map'), '--allow-dirty' => true])
         ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
         ->assertSuccessful();
 
@@ -122,11 +122,11 @@ it('draws the close button inside a Flux modal from the set the project migrated
 it('renders every icon of the migrated starter kit in every variant Flux asks for', function () {
     $project = migratedToLucide($this->workspace(), fixture('projects/starter-kit'));
 
-    $this->artisan('icons:migrate', ['--to' => 'lucide', '--path' => [$project.'/resources/views'], '--source' => fixture('sets/lucide-map'), '--allow-dirty' => true])
+    $this->artisan('glyph:migrate', ['--to' => 'lucide', '--path' => [$project.'/resources/views'], '--source' => fixture('sets/lucide-map'), '--allow-dirty' => true])
         ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
         ->assertSuccessful();
 
-    $written = array_keys((array) json_decode((string) file_get_contents($project.'/resources/views/flux/icon/.icons.lock.json'), true));
+    $written = array_keys((array) json_decode((string) file_get_contents($project.'/resources/views/flux/icon/.glyph.lock.json'), true));
 
     expect($written)->toContain('x-mark', 'loading', 'house');
 

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Targets;
+namespace Onelegdev\Glyph\Targets;
 
 use InvalidArgumentException;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sources\IconSource;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sources\IconSource;
 
 /**
- * What a generated icon is and where it goes, chosen by `icons.target`.
+ * What a generated icon is and where it goes, chosen by `glyph.target`.
  *
  * The engine reads sets and sources the same way for every target. A target
  * decides which drawings one icon needs, how they become a component, and

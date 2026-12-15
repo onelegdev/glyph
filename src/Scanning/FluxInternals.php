@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Scanning;
+namespace Onelegdev\Glyph\Scanning;
 
 use Composer\InstalledVersions;
 

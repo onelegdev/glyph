@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\Scanning\Pattern;
-use Onelegdev\Icons\Scanning\Reference;
-use Onelegdev\Icons\Scanning\Scanner;
+use Onelegdev\Glyph\Scanning\Pattern;
+use Onelegdev\Glyph\Scanning\Reference;
+use Onelegdev\Glyph\Scanning\Scanner;
 
 /**
  * What the scanner finds in one file: each reference as pattern, name and
@@ -200,7 +200,7 @@ it('scans the PHP files under a directory and records the icon files apart', fun
 
     $files->put($root.'/resources/views/dashboard.blade.php', '<flux:icon.home />');
     $files->put($root.'/resources/views/flux/icon/layout-grid.blade.php', '<svg data-flux-icon></svg>');
-    $files->put($root.'/resources/views/flux/icon/.icons.lock.json', '{}');
+    $files->put($root.'/resources/views/flux/icon/.glyph.lock.json', '{}');
     $files->put($root.'/resources/views/vendor/mail/button.blade.php', '<flux:icon.envelope />');
     $files->put($root.'/resources/views/notes.md', '<flux:icon.bell />');
     $files->put($root.'/node_modules/thing/view.php', '<flux:icon.bell />');

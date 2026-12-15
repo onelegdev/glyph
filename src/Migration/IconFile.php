@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Migration;
+namespace Onelegdev\Glyph\Migration;
 
 /**
  * One icon file a migrated project needs, and what it takes to get it.

@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
-use Onelegdev\Icons\Scanning\FluxInternals;
+use Onelegdev\Glyph\Scanning\FluxInternals;
 
 /**
- * What `icons:scan --json` reports for a project, with the project's path
+ * What `glyph:scan --json` reports for a project, with the project's path
  * taken out so the report reads the same on every machine.
  *
  * @param  array<string, mixed>  $options
  */
 function scanReport(string $project, array $options = []): string
 {
-    Artisan::call('icons:scan', ['--path' => [$project.'/resources/views'], '--json' => true, ...$options]);
+    Artisan::call('glyph:scan', ['--path' => [$project.'/resources/views'], '--json' => true, ...$options]);
 
     return str_replace(str_replace('\\', '/', $project).'/', '', trim(Artisan::output()));
 }
@@ -64,7 +64,7 @@ function kit(string $kit): string
 {
     $project = fixture("projects/{$kit}");
 
-    config(['icons.path' => $project.'/resources/views/flux/icon', 'icons.set' => 'hero']);
+    config(['glyph.path' => $project.'/resources/views/flux/icon', 'glyph.set' => 'hero']);
 
     return $project;
 }
@@ -121,8 +121,8 @@ it('reports an icon an expression chooses, for a person to check', function () {
 it('prints the report as tables', function () {
     $project = kit('starter-kit-teams');
 
-    $this->artisan('icons:scan', ['--path' => [$project.'/resources/views']])
-        ->expectsOutputToContain('Icons ([icons.set] is hero)')
+    $this->artisan('glyph:scan', ['--path' => [$project.'/resources/views']])
+        ->expectsOutputToContain('Icons ([glyph.set] is hero)')
         ->expectsTable(
             ['Icon', 'Set', 'Uses', 'Files', 'Concept', 'Drawn by'],
             [
@@ -173,7 +173,7 @@ it('warns about an icon nothing draws', function () {
 
     file_put_contents($project.'/resources/views/nav.blade.php', '<flux:navlist.item icon="house" /> <flux:icon.home />');
 
-    $this->artisan('icons:scan', ['--path' => [$project.'/resources/views']])
+    $this->artisan('glyph:scan', ['--path' => [$project.'/resources/views']])
         ->expectsOutputToContain('1 icon(s) have no file and are not drawn by Flux, so they render nothing: house.')
         ->assertSuccessful();
 });
@@ -183,7 +183,7 @@ it('fails on an icon nothing draws when asked to', function (bool $json) {
 
     file_put_contents($project.'/resources/views/nav.blade.php', '<flux:navlist.item icon="house" />');
 
-    $this->artisan('icons:scan', ['--path' => [$project.'/resources/views'], '--json' => $json, '--fail-on-missing' => true])
+    $this->artisan('glyph:scan', ['--path' => [$project.'/resources/views'], '--json' => $json, '--fail-on-missing' => true])
         ->assertFailed();
 })->with(['table' => false, 'json' => true]);
 
@@ -192,7 +192,7 @@ it('passes with --fail-on-missing when every icon is drawn', function () {
 
     file_put_contents($project.'/resources/views/nav.blade.php', '<flux:icon.home />');
 
-    $this->artisan('icons:scan', ['--path' => [$project.'/resources/views'], '--json' => true, '--fail-on-missing' => true])
+    $this->artisan('glyph:scan', ['--path' => [$project.'/resources/views'], '--json' => true, '--fail-on-missing' => true])
         ->assertSuccessful();
 });
 
@@ -200,9 +200,9 @@ it('reports what Flux draws inside its components, and what this application dra
     $project = emptyProject($this->workspace());
 
     // `x-mark`, which Flux's modal asks for, drawn from Lucide.
-    $this->artisan('icons:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
-    rename(config('icons.path').'/x.blade.php', config('icons.path').'/x-mark.blade.php');
-    file_put_contents(config('icons.path').'/.icons.lock.json', str_replace('"x":', '"x-mark":', (string) file_get_contents(config('icons.path').'/.icons.lock.json')));
+    $this->artisan('glyph:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    rename(config('glyph.path').'/x.blade.php', config('glyph.path').'/x-mark.blade.php');
+    file_put_contents(config('glyph.path').'/.glyph.lock.json', str_replace('"x":', '"x-mark":', (string) file_get_contents(config('glyph.path').'/.glyph.lock.json')));
 
     $report = scanned_json($project);
 
@@ -230,14 +230,14 @@ it('reports what Flux Pro draws when the application has it', function () {
         ->and(array_column((array) $report['inline'], 'component'))->toBe(['toast', 'sidebar.collapse', 'editor', 'calendar', 'date-picker']);
 });
 
-it('scans icons.paths when given no path', function () {
+it('scans glyph.paths when given no path', function () {
     $views = emptyProject($this->workspace()).'/resources/views';
 
     file_put_contents($views.'/nav.blade.php', '<flux:icon.home />');
 
-    config(['icons.paths' => [$views, $this->workspace().'/nothing-here']]);
+    config(['glyph.paths' => [$views, $this->workspace().'/nothing-here']]);
 
-    Artisan::call('icons:scan', ['--json' => true]);
+    Artisan::call('glyph:scan', ['--json' => true]);
 
     $report = (array) json_decode(Artisan::output(), true);
 
@@ -245,13 +245,13 @@ it('scans icons.paths when given no path', function () {
 });
 
 it('fails on a path that is not there', function () {
-    $this->artisan('icons:scan', ['--path' => ['resources/nothing-here']])
+    $this->artisan('glyph:scan', ['--path' => ['resources/nothing-here']])
         ->expectsOutputToContain('[resources/nothing-here] is not a file or directory to scan.')
         ->assertFailed();
 });
 
 it('says so when it finds no icons', function () {
-    $this->artisan('icons:scan', ['--path' => [emptyProject($this->workspace())]])
+    $this->artisan('glyph:scan', ['--path' => [emptyProject($this->workspace())]])
         ->expectsOutputToContain('No icons found.')
         ->assertSuccessful();
 });

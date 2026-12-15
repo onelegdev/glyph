@@ -1,52 +1,52 @@
 <div align="center">
-    <h1>Icons</h1>
+    <h1>Glyph</h1>
 </div>
 
 <p align="center">
-    <a href="https://packagist.org/packages/onelegdev/icons"><img src="https://img.shields.io/packagist/v/onelegdev/icons.svg?style=flat-square" alt="Packagist"></a>
-    <a href="https://packagist.org/packages/onelegdev/icons"><img src="https://img.shields.io/packagist/php-v/onelegdev/icons.svg?style=flat-square" alt="PHP from Packagist"></a>
-    <a href="https://packagist.org/packages/onelegdev/icons"><img src="https://badge.laravel.cloud/badge/onelegdev/icons?style=flat" alt="Laravel versions"></a>
-    <a href="https://github.com/onelegdev/icons/actions"><img alt="GitHub Workflow Status (main)" src="https://img.shields.io/github/actions/workflow/status/onelegdev/icons/tests.yml?branch=main&label=Tests&style=flat-square"></a>
-    <a href="https://packagist.org/packages/onelegdev/icons"><img src="https://img.shields.io/packagist/dt/onelegdev/icons.svg?style=flat-square" alt="Total Downloads"></a>
+    <a href="https://packagist.org/packages/onelegdev/glyph"><img src="https://img.shields.io/packagist/v/onelegdev/glyph.svg?style=flat-square" alt="Packagist"></a>
+    <a href="https://packagist.org/packages/onelegdev/glyph"><img src="https://img.shields.io/packagist/php-v/onelegdev/glyph.svg?style=flat-square" alt="PHP from Packagist"></a>
+    <a href="https://packagist.org/packages/onelegdev/glyph"><img src="https://badge.laravel.cloud/badge/onelegdev/glyph?style=flat" alt="Laravel versions"></a>
+    <a href="https://github.com/onelegdev/glyph/actions"><img alt="GitHub Workflow Status (main)" src="https://img.shields.io/github/actions/workflow/status/onelegdev/glyph/tests.yml?branch=main&label=Tests&style=flat-square"></a>
+    <a href="https://packagist.org/packages/onelegdev/glyph"><img src="https://img.shields.io/packagist/dt/onelegdev/glyph.svg?style=flat-square" alt="Total Downloads"></a>
 </p>
 
 Generate [Flux](https://fluxui.dev) icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.
 
 > [!NOTE]
-> Icons is in early development: its commands and config may change before 1.0.
+> Glyph is in early development: its commands and config may change before 1.0.
 
 ## Installation
 
 You can install the package via Composer:
 
 ```bash
-composer require onelegdev/icons
+composer require onelegdev/glyph
 ```
 
 ### Publishing the Configuration File
 
 ```bash
-php artisan vendor:publish --tag="icons-config"
+php artisan vendor:publish --tag="glyph-config"
 ```
 
 ## Usage
 
 ### Adding icons
 
-`icons:add` is `flux:icon` for every set, at a pinned version:
+`glyph:add` is `flux:icon` for every set, at a pinned version:
 
 ```bash
-php artisan icons:add lucide.bell tabler.rocket
+php artisan glyph:add lucide.bell tabler.rocket
 ```
 
-Each icon is written to `resources/views/flux/icon/{name}.blade.php`, so `lucide.bell` is `<flux:icon.bell />`, `icon="bell"` on a Flux component, and the `bell` Flux draws inside its own components. A name without a prefix is read from the set in `icons.set` (Heroicons unless you change it), or from `--set`.
+Each icon is written to `resources/views/flux/icon/{name}.blade.php`, so `lucide.bell` is `<flux:icon.bell />`, `icon="bell"` on a Flux component, and the `bell` Flux draws inside its own components. A name without a prefix is read from the set in `glyph.set` (Heroicons unless you change it), or from `--set`.
 
 Every icon answers all four Flux variants: `outline`, `solid`, `mini` and `micro`. A set that draws one style, like Lucide, draws the small variants with a heavier stroke, the way Flux draws Lucide itself, and `solid` never throws. A spinner, like Lucide's `loader-circle`, spins the way Flux's own `loading` does.
 
 Run it without names to search a set:
 
 ```bash
-php artisan icons:add --set=phosphor
+php artisan glyph:add --set=phosphor
 ```
 
 | Option | |
@@ -57,16 +57,16 @@ php artisan icons:add --set=phosphor
 | `--offline` | Read only what is cached, and fail rather than fetch. |
 | `--force` | Overwrite icons that already exist. |
 
-Sets are fetched from npm or GitHub, without npm itself, cached in `storage/framework/icons`, and checked against the registry's integrity hash where it states one. What was written, from which set and release, is recorded in `resources/views/flux/icon/.icons.lock.json`.
+Sets are fetched from npm or GitHub, without npm itself, cached in `storage/framework/glyph`, and checked against the registry's integrity hash where it states one. What was written, from which set and release, is recorded in `resources/views/flux/icon/.glyph.lock.json`.
 
-A set read from GitHub also records the commit its tag pointed at. If the tag is later moved to another commit, `icons:add`, `icons:status` and `icons:migrate` refuse to read it until you pin the commit you trust on the set in `config/icons.php`, with `'commit' => '<40-character sha>'` next to `ref`. A pinned set is always fetched at that commit.
+A set read from GitHub also records the commit its tag pointed at. If the tag is later moved to another commit, `glyph:add`, `glyph:status` and `glyph:migrate` refuse to read it until you pin the commit you trust on the set in `config/glyph.php`, with `'commit' => '<40-character sha>'` next to `ref`. A pinned set is always fetched at that commit.
 
 To learn that commit, a set read from GitHub asks GitHub's API, which allows 60 requests an hour without a token. Set `GITHUB_TOKEN` in `.env` (any token, no scopes needed) to raise the limit, on a shared CI runner say. It is sent to `api.github.com` only.
 
 ### Sets
 
 ```bash
-php artisan icons:sets
+php artisan glyph:sets
 ```
 
 | Set | Source | Pinned |
@@ -84,10 +84,10 @@ Publish the config to pin another version or add a set of your own. Each generat
 ### Scanning a project
 
 ```bash
-php artisan icons:scan
+php artisan glyph:scan
 ```
 
-`icons:scan` reports every icon the project names: the set it is drawn from, how often and in how many files it is used, the concept the map knows it by (which is what a migration needs), and what draws it: an icon file of the application's own, Flux, or nothing at all. It reads the files under `icons.paths` (`resources/views`, `app` and `config`), or those given with `--path`.
+`glyph:scan` reports every icon the project names: the set it is drawn from, how often and in how many files it is used, the concept the map knows it by (which is what a migration needs), and what draws it: an icon file of the application's own, Flux, or nothing at all. It reads the files under `glyph.paths` (`resources/views`, `app` and `config`), or those given with `--path`.
 
 It finds `<flux:icon.x-mark />`, `<flux:icon name="x-mark" />`, and `icon`, `icon:trailing` and `icon:leading` on any Flux component, bound to a string or not. A name an expression chooses (`:icon="$active ? 'check' : 'x-mark'"`) or an array holds (`'icon' => 'home'`) is reported apart, as dynamic, since only a person can tell what reaches Flux.
 
@@ -98,15 +98,15 @@ The report also lists the icons Flux draws by name inside its own components, li
 ### Migrating a project
 
 ```bash
-php artisan icons:migrate --to=lucide --dry-run
-php artisan icons:migrate --to=lucide
+php artisan glyph:migrate --to=lucide --dry-run
+php artisan glyph:migrate --to=lucide
 ```
 
-`icons:migrate` moves every icon the project uses to another set, including the ones Flux draws inside its own components:
+`glyph:migrate` moves every icon the project uses to another set, including the ones Flux draws inside its own components:
 
 - Each name written out (`<flux:icon.x-mark />`, `icon="x-mark"`, `:icon="'x-mark'"` and a closing `</flux:icon.x-mark>`) is rewritten to the target set's name for the same icon, `x`, and that icon is generated.
 - Each name Flux asks for inside its components, like the `x-mark` that closes a modal, is generated from the target set under the name Flux asks for. Flux reads `resources/views/flux/icon` ahead of its own icons, so its components draw Lucide without being published.
-- Icon files this package wrote for names the migration rewrote away are removed, and `icons.set` is set to the target in a published config.
+- Icon files this package wrote for names the migration rewrote away are removed, and `glyph.set` is set to the target in a published config.
 
 The map says what each icon is called in each set, so `x-mark` becomes `x` and `cog` becomes `settings`. Where it does not say, but the target set draws an icon by the same name, that is a guess, which only `--accept-guesses` migrates. Where the target set has nothing for an icon, but Flux draws the same thing as a Heroicon, the name is rewritten to the Heroicon's, so it does not go on drawing the set the project is leaving. Any other name the target set has nothing for, an icon file that credits no set (somebody's own drawing), and a name an expression or array chooses are left as they are and reported, the last with the name to change it to by hand. Its icon is generated, so changing the name is all it takes.
 
@@ -116,7 +116,7 @@ The plan is shown first, and nothing changes until you confirm it. Without a pro
 | --- | --- |
 | `--to=` | The set to migrate to. |
 | `--from=` | Migrate only the icons drawn from this set. |
-| `--path=*` | A file or directory to migrate instead of `icons.paths`. |
+| `--path=*` | A file or directory to migrate instead of `glyph.paths`. |
 | `--dry-run` | Show the plan, and change nothing. |
 | `--shadow-only` | Rewrite no names: draw the target set's icons under the names the project uses. |
 | `--accept-guesses` | Migrate names the map does not know to the target set's icon by the same name. |
@@ -143,7 +143,7 @@ A few sets draw nothing for one of them, and there Flux draws its own Heroicon. 
 
 Names are those of the release each set pins, and a name a set has since dropped is still recognised: Lucide's `trash-2` is `trash` at 1.91.0, and is read as `trash`.
 
-Add rows, or change them, in `icons.map` of a published config. A row for a concept the map has already changes only the sets it names:
+Add rows, or change them, in `glyph.map` of a published config. A row for a concept the map has already changes only the sets it names:
 
 ```php
 'map' => [
@@ -157,11 +157,11 @@ Add rows, or change them, in `icons.map` of a published config. A row for a conc
 ### Keeping icons up to date
 
 ```bash
-php artisan icons:status
-php artisan icons:status --update
+php artisan glyph:status
+php artisan glyph:status --update
 ```
 
-`icons:status` compares every icon this package wrote, as the lockfile records it, against the release its set pins now. Bump a pin in your config and run it to see what the new release redraws. An icon is:
+`glyph:status` compares every icon this package wrote, as the lockfile records it, against the release its set pins now. Bump a pin in your config and run it to see what the new release redraws. An icon is:
 
 - **unchanged**, its drawing the same;
 - **redrawn upstream**, which `--update` regenerates;

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands;
+namespace Onelegdev\Glyph\Console\Commands;
 
 use Illuminate\Console\Command;
 use InvalidArgumentException;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sets\SetRepository;
-use Onelegdev\Icons\Sources\ArchiveSource;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sets\SetRepository;
+use Onelegdev\Glyph\Sources\ArchiveSource;
 
 /**
  * List the configured sets: where each is read from, the release it is pinned
@@ -16,7 +16,7 @@ use Onelegdev\Icons\Sources\ArchiveSource;
  */
 class SetsCommand extends Command
 {
-    protected $signature = 'icons:sets';
+    protected $signature = 'glyph:sets';
 
     protected $description = 'List the configured icon sets, the version each is pinned to, and what is cached';
 
@@ -30,7 +30,7 @@ class SetsCommand extends Command
             return self::FAILURE;
         }
 
-        $default = config('icons.set');
+        $default = config('glyph.set');
         $rows = [];
 
         foreach ($all as $name => $set) {

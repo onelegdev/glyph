@@ -1,10 +1,11 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "onelegdev/icons",
+    "name": "onelegdev/glyph",
     "description": "Generate Flux icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.",
     "keywords": [
         "laravel",
         "onelegdev",
+        "glyph",
         "icons",
         "flux",
         "livewire",
@@ -17,7 +18,7 @@
         "remixicon",
         "material-symbols"
     ],
-    "homepage": "https://github.com/onelegdev/icons",
+    "homepage": "https://github.com/onelegdev/glyph",
     "license": "MIT",
     "authors": [
         {
@@ -56,12 +57,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Onelegdev\\Icons\\": "src/"
+            "Onelegdev\\Glyph\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Onelegdev\\Icons\\Tests\\": "tests/",
+            "Onelegdev\\Glyph\\Tests\\": "tests/",
             "Workbench\\App\\": "workbench/app/",
             "Workbench\\Database\\Factories\\": "workbench/database/factories/",
             "Workbench\\Database\\Seeders\\": "workbench/database/seeders/"
@@ -109,16 +110,16 @@
         ],
         "manifests": [
             "Composer\\Config::disableProcessTimeout",
-            "@php -d memory_limit=1G vendor/bin/testbench icons:manifests --ansi"
+            "@php -d memory_limit=1G vendor/bin/testbench glyph:manifests --ansi"
         ]
     },
     "extra": {
         "laravel": {
             "providers": [
-                "Onelegdev\\Icons\\IconsServiceProvider"
+                "Onelegdev\\Glyph\\GlyphServiceProvider"
             ],
             "aliases": {
-                "Icons": "Onelegdev\\Icons\\Facades\\Icons"
+                "Glyph": "Onelegdev\\Glyph\\Facades\\Glyph"
             }
         }
     },

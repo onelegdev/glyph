@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Flux\FluxServiceProvider;
-use Onelegdev\Icons\Facades\Icons;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Sets\SetRepository;
+use Onelegdev\Glyph\Facades\Glyph;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Sets\SetRepository;
 
 /*
  * Every icon Flux, Flux Pro and the Livewire starter kit draw by name: what a
@@ -69,7 +69,7 @@ it('names only icons the pinned release of each set draws', function () {
     $sets = app(SetRepository::class);
     $flux = fluxIcons();
 
-    foreach (Icons::map()->concepts() as $key => $concept) {
+    foreach (Glyph::map()->concepts() as $key => $concept) {
         foreach ($concept->sets() as $set) {
             expect($sets->has($set))->toBeTrue("[{$key}] names icons in [{$set}], which is not a shipped set.");
 
@@ -95,17 +95,17 @@ it('names only icons the pinned release of each set draws', function () {
 it('names every concept in every shipped set, or says the set has nothing for it', function () {
     $sets = array_keys(app(SetRepository::class)->all());
 
-    foreach (Icons::map()->concepts() as $key => $concept) {
+    foreach (Glyph::map()->concepts() as $key => $concept) {
         expect($concept->sets())->toEqualCanonicalizing($sets, "[{$key}] does not say what each shipped set draws for it.");
     }
 
-    expect(Icons::map()->concepts())->toHaveCount(46);
+    expect(Glyph::map()->concepts())->toHaveCount(46);
 });
 
 it('lacks only the icons no set draws on purpose', function () {
     $gaps = [];
 
-    foreach (Icons::map()->concepts() as $key => $concept) {
+    foreach (Glyph::map()->concepts() as $key => $concept) {
         foreach ($concept->sets() as $set) {
             if ($concept->lacks($set)) {
                 $gaps[$set][] = $key;
@@ -125,8 +125,8 @@ it('lacks only the icons no set draws on purpose', function () {
 });
 
 it('reads a Heroicon Flux draws inside its own components in every set', function (string $set, string $hero, string $name) {
-    expect(Icons::map()->map('hero', $hero, $set))->toBe($name)
-        ->and(Icons::map()->map($set, $name, 'hero'))->toBe($hero);
+    expect(Glyph::map()->map('hero', $hero, $set))->toBe($name)
+        ->and(Glyph::map()->map($set, $name, 'hero'))->toBe($hero);
 })->with([
     ['tabler', 'x-mark', 'x'],
     ['phosphor', 'chevron-down', 'caret-down'],
@@ -136,7 +136,7 @@ it('reads a Heroicon Flux draws inside its own components in every set', functio
 ]);
 
 it('has a row for every icon drawn by name inside', function (string $who, array $draws) {
-    $map = Icons::map();
+    $map = Glyph::map();
 
     foreach ($draws as $set => $names) {
         foreach ($names as $name) {
@@ -165,7 +165,7 @@ it('has a row for every icon drawn by name inside', function (string $who, array
 ]);
 
 it('reads the Lucide of the React and Svelte kits as the Heroicons of the Livewire kit', function (string $lucide, string $hero) {
-    expect(Icons::map()->map('lucide', $lucide, 'hero'))->toBe($hero);
+    expect(Glyph::map()->map('lucide', $lucide, 'hero'))->toBe($hero);
 })->with([
     ['book-open', 'book-open'],
     ['check', 'check'],
@@ -200,7 +200,7 @@ it('reads the Lucide of the React and Svelte kits as the Heroicons of the Livewi
 ]);
 
 it('finds an icon by a name Lucide has since dropped', function (string $lucide, string $hero) {
-    expect(Icons::map()->map('lucide', $lucide, 'hero'))->toBe($hero);
+    expect(Glyph::map()->map('lucide', $lucide, 'hero'))->toBe($hero);
 })->with([
     ['triangle-alert', 'exclamation-triangle'],
     ['fingerprint', 'finger-print'],
@@ -209,7 +209,7 @@ it('finds an icon by a name Lucide has since dropped', function (string $lucide,
 ]);
 
 it('draws a Heroicon in Lucide by the name the pinned release has', function () {
-    $map = Icons::map();
+    $map = Glyph::map();
 
     expect($map->map('hero', 'exclamation-triangle', 'lucide'))->toBe('triangle-exclamation-point')
         ->and($map->map('hero', 'finger-print', 'lucide'))->toBe('fingerprint-pattern')
@@ -219,7 +219,7 @@ it('draws a Heroicon in Lucide by the name the pinned release has', function () 
 });
 
 it('puts the application rows over the package rows', function () {
-    config(['icons.map' => [
+    config(['glyph.map' => [
         'close' => ['tabler' => 'x'],
         'invoice' => ['hero' => 'document-text', 'lucide' => 'receipt'],
     ]]);
@@ -233,13 +233,13 @@ it('puts the application rows over the package rows', function () {
 });
 
 it('says which row of the application clashes with the package', function () {
-    config(['icons.map' => ['dismiss' => ['hero' => 'x-mark']]]);
+    config(['glyph.map' => ['dismiss' => ['hero' => 'x-mark']]]);
 
-    Icons::map();
+    Glyph::map();
 })->throws(InvalidArgumentException::class, 'The icon map gives [hero] icon [x-mark] to both [close] and [dismiss].');
 
 it('has no manifest for a set the package does not ship one for', function () {
-    config(['icons.sets.drawn' => ['styles' => ['outline' => [24 => '{name}.svg']]], 'icons.sets.Drawn' => ['styles' => ['outline' => [24 => '{name}.svg']]]]);
+    config(['glyph.sets.drawn' => ['styles' => ['outline' => [24 => '{name}.svg']]], 'glyph.sets.Drawn' => ['styles' => ['outline' => [24 => '{name}.svg']]]]);
 
     $sets = app(SetRepository::class);
 
@@ -258,5 +258,5 @@ it('reads each manifest once, however often it is asked for', function () {
 
     expect($sets->manifest('hero'))->toBe($sets->manifest('hero'))
         ->and($sets->manifests()['hero'])->toBe($sets->manifest('hero'))
-        ->and(Icons::map())->not->toBe(Icons::map());
+        ->and(Glyph::map())->not->toBe(Glyph::map());
 });

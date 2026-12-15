@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Tests;
+namespace Onelegdev\Glyph\Tests;
 
 use Flux\FluxServiceProvider;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Http;
 use Livewire\LivewireServiceProvider;
-use Onelegdev\Icons\IconsServiceProvider;
+use Onelegdev\Glyph\GlyphServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra
@@ -29,7 +29,7 @@ abstract class TestCase extends Orchestra
         return [
             LivewireServiceProvider::class,
             FluxServiceProvider::class,
-            IconsServiceProvider::class,
+            GlyphServiceProvider::class,
         ];
     }
 
@@ -37,7 +37,7 @@ abstract class TestCase extends Orchestra
      * A directory of this test's own for the icons it writes, the sets it
      * caches and the views it compiles, removed afterwards.
      *
-     * Tests run in parallel, and `icons:add` clears compiled views, so nothing
+     * Tests run in parallel, and `glyph:add` clears compiled views, so nothing
      * a test writes may be somewhere another test reads.
      */
     protected function workspace(): string
@@ -49,8 +49,8 @@ abstract class TestCase extends Orchestra
         $workspace = sys_get_temp_dir().'/onelegdev-icons-'.bin2hex(random_bytes(8));
 
         config([
-            'icons.path' => $workspace.'/views/flux/icon',
-            'icons.cache' => $workspace.'/cache',
+            'glyph.path' => $workspace.'/views/flux/icon',
+            'glyph.cache' => $workspace.'/cache',
             'view.compiled' => $workspace.'/compiled',
         ]);
 

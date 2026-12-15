@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Onelegdev\Icons\Targets\Drawing;
+use Onelegdev\Glyph\Targets\Drawing;
 
 it('keeps what describes the drawing and drops what describes its use', function () {
     $drawing = Drawing::parse(

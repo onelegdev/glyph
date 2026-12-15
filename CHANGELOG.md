@@ -1,16 +1,17 @@
 # Release Notes
 
-## [Unreleased](https://github.com/onelegdev/icons/compare/v0.1.0...main)
+## [Unreleased](https://github.com/onelegdev/glyph/compare/v0.1.0...main)
 
 ### Added
 
-- `icons:scan --fail-on-missing` exits with a failure when a used icon has no file and is not drawn by Flux, for CI.
+- `glyph:scan --fail-on-missing` exits with a failure when a used icon has no file and is not drawn by Flux, for CI.
 
 ### Changed
 
-- `icons.paths` includes `config` by default, so `icons:scan` and `icons:migrate` find icons named in navigation arrays kept in config files. A published `config/icons.php` keeps its own list.
-- `icons:migrate` no longer accepts its plan on its own without a prompt (`-n`, CI): it changes nothing unless `--yes` (`-y`) is given.
-- `icons:migrate --force` is now `--allow-dirty`, so it is not mistaken for Laravel's `--force` that skips a confirmation. `--force` is no longer accepted.
+- The package is now `onelegdev/glyph`. The namespace is `Onelegdev\Glyph`, the commands are `glyph:*`, the config is `config/glyph.php` under the `glyph` key, the publish tags are `glyph` and `glyph-config`, the lockfile is `.glyph.lock.json`, the cache is `storage/framework/glyph`, the Boost skill is `glyph-development`, and the facade and its alias are `Glyph`, which no longer collides with an application's own `Icons`.
+- `glyph.paths` includes `config` by default, so `glyph:scan` and `glyph:migrate` find icons named in navigation arrays kept in config files. A published `config/glyph.php` keeps its own list.
+- `glyph:migrate` no longer accepts its plan on its own without a prompt (`-n`, CI): it changes nothing unless `--yes` (`-y`) is given.
+- `glyph:migrate --force` is now `--allow-dirty`, so it is not mistaken for Laravel's `--force` that skips a confirmation. `--force` is no longer accepted.
 
 
 ## [v0.1.0](https://github.com/onelegdev/icons/releases/tag/v0.1.0) - 2026-12-14

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Onelegdev\Icons\Tests\TestCase;
+use Onelegdev\Glyph\Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
 

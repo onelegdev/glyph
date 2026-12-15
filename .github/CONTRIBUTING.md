@@ -44,7 +44,7 @@ composer test
 
 ## Icon set manifests
 
-`resources/manifests` holds every name the release each set pins draws, and the names those icons used to have. After changing a pin in `config/icons.php`, fetch the new releases and write them again:
+`resources/manifests` holds every name the release each set pins draws, and the names those icons used to have. After changing a pin in `config/glyph.php`, fetch the new releases and write them again:
 
 ```bash
 composer manifests

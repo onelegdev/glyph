@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Composer\InstalledVersions;
-use Onelegdev\Icons\Scanning\FluxInternals;
+use Onelegdev\Glyph\Scanning\FluxInternals;
 
 it('lists every Flux component that draws an icon inline', function (): void {
     $views = InstalledVersions::getInstallPath('livewire/flux').'/stubs/resources/views/flux';

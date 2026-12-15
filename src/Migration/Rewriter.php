@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Migration;
+namespace Onelegdev\Glyph\Migration;
 
 use Illuminate\Filesystem\Filesystem;
 use RuntimeException;

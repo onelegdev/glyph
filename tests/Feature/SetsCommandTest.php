@@ -30,7 +30,7 @@ function shippedSets(array $changes = []): array
 }
 
 it('lists every set with its source, release and styles', function () {
-    $this->artisan('icons:sets')
+    $this->artisan('glyph:sets')
         ->expectsTable(ICON_SETS_HEADERS, shippedSets())
         ->assertSuccessful();
 
@@ -38,9 +38,9 @@ it('lists every set with its source, release and styles', function () {
 });
 
 it('marks the set the application draws from', function () {
-    config(['icons.set' => 'lucide']);
+    config(['glyph.set' => 'lucide']);
 
-    $this->artisan('icons:sets')
+    $this->artisan('glyph:sets')
         ->expectsOutputToContain('lucide (default)')
         ->assertSuccessful();
 });
@@ -54,11 +54,11 @@ it('says what is cached for the pinned release', function () {
 
     // A cache of another release is not a cache of this one.
     file_put_contents($this->cache.'/hero/2.1.0.json', json_encode(['complete' => true]));
-    config(['icons.sets.tabler.version' => '3.0.0']);
+    config(['glyph.sets.tabler.version' => '3.0.0']);
     mkdir($this->cache.'/tabler', 0777, true);
     file_put_contents($this->cache.'/tabler/3.58.0.json', json_encode(['complete' => true]));
 
-    $this->artisan('icons:sets')
+    $this->artisan('glyph:sets')
         ->expectsTable(ICON_SETS_HEADERS, shippedSets([
             'hero' => ['hero (default)', 'npm heroicons', '2.2.0', 'outline 24, solid 24/20/16', 'yes'],
             'lucide' => ['lucide', 'github lucide-icons/lucide', '1.91.0', 'outline 24', 'partly'],
@@ -68,9 +68,9 @@ it('says what is cached for the pinned release', function () {
 });
 
 it('lists a set with no upstream as one read with --from', function () {
-    config(['icons.sets.drawn' => ['styles' => ['outline' => [24 => '{name}.svg']]]]);
+    config(['glyph.sets.drawn' => ['styles' => ['outline' => [24 => '{name}.svg']]]]);
 
-    $this->artisan('icons:sets')
+    $this->artisan('glyph:sets')
         ->expectsTable(ICON_SETS_HEADERS, shippedSets([
             'drawn' => ['drawn', '--from only', '', 'outline 24', ''],
         ]))
@@ -78,9 +78,9 @@ it('lists a set with no upstream as one read with --from', function () {
 });
 
 it('says what is wrong with a set it cannot read', function () {
-    config(['icons.sets.broken' => ['styles' => ['duotone' => [24 => '{name}.svg']]]]);
+    config(['glyph.sets.broken' => ['styles' => ['duotone' => [24 => '{name}.svg']]]]);
 
-    $this->artisan('icons:sets')
+    $this->artisan('glyph:sets')
         ->expectsOutputToContain('Icon set [broken] declares the style [duotone]')
         ->assertFailed();
 });

@@ -9,7 +9,7 @@ declare(strict_types=1);
 |
 | What each icon is called in each set, keyed by what it stands for.
 |
-| Every set's names are those of the release `config/icons.php` pins, and the
+| Every set's names are those of the release `config/glyph.php` pins, and the
 | tests hold each one to that release's manifest. A name a set has since
 | dropped is still found, through the manifest's aliases, but it is not
 | written here.

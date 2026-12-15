@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Onelegdev\Icons\Mapping\Concept;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Sets\Manifest;
+use Onelegdev\Glyph\Mapping\Concept;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Sets\Manifest;
 
 /**
  * A few rows shaped like the package's own.
@@ -136,7 +136,7 @@ it('refuses rows it cannot read', function (mixed $rows, mixed $overrides, strin
     expect(fn () => IconMap::fromArray($rows, $overrides))->toThrow(InvalidArgumentException::class, $message);
 })->with([
     'rows that are not an array' => ['close', [], 'The icon map is not an array of rows keyed by concept.'],
-    'application rows that are not an array' => [[], 'close', '[icons.map] is not an array of rows keyed by concept.'],
+    'application rows that are not an array' => [[], 'close', '[glyph.map] is not an array of rows keyed by concept.'],
     'a row without a concept' => [[['hero' => 'x-mark']], [], 'The icon map has a row without a concept.'],
     'a row that is not an array' => [['close' => 'x-mark'], [], 'Icon map row [close] is not an array'],
     'used_by that is not a list' => [['close' => ['used_by' => 'flux']], [], 'Icon map row [close] has a [used_by] that is not a list of names'],

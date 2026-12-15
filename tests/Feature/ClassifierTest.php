@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\Lockfile;
-use Onelegdev\Icons\Scanning\Classifier;
-use Onelegdev\Icons\Scanning\Pattern;
-use Onelegdev\Icons\Scanning\Reference;
+use Onelegdev\Glyph\Lockfile;
+use Onelegdev\Glyph\Scanning\Classifier;
+use Onelegdev\Glyph\Scanning\Pattern;
+use Onelegdev\Glyph\Scanning\Reference;
 
 beforeEach(function () {
     $this->icons = $this->workspace().'/views/flux/icon';
@@ -20,13 +20,13 @@ beforeEach(function () {
  */
 function iconFile(string $name, string $contents): void
 {
-    file_put_contents(config('icons.path').'/'.$name.'.blade.php', $contents);
+    file_put_contents(config('glyph.path').'/'.$name.'.blade.php', $contents);
 }
 
 it('reads the set of an icon this package wrote from the lockfile', function () {
     // Flux draws a Heroicon `check`, but the application's own file is what
     // renders, and the lockfile says Lucide drew it.
-    $this->artisan('icons:add', ['icons' => ['lucide.check'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.check'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     $classifier = app(Classifier::class);
 
@@ -78,13 +78,13 @@ it('looks a name up in the application set first', function () {
     // Lucide, Tabler, Phosphor and Bootstrap all draw an `x`.
     expect(app(Classifier::class)->classify('x'))->toBe('lucide');
 
-    config(['icons.set' => 'tabler']);
+    config(['glyph.set' => 'tabler']);
 
     expect(app(Classifier::class)->classify('x'))->toBe('tabler');
 });
 
 it('ignores what the lockfile says about an icon whose file is gone', function () {
-    $lock = Lockfile::read(new Filesystem, $this->icons.'/.icons.lock.json');
+    $lock = Lockfile::read(new Filesystem, $this->icons.'/.glyph.lock.json');
     $lock->put('bell', 'lucide', '1.91.0', str_repeat('0', 64));
     $lock->save();
 
@@ -113,10 +113,10 @@ it('gives each reference the set of its name', function () {
 
 it('reads the name a set draws an icon by, where this package wrote it under another', function () {
     // Lucide's `x`, written as the `x-mark` Flux asks for.
-    $this->artisan('icons:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
     rename($this->icons.'/x.blade.php', $this->icons.'/x-mark.blade.php');
 
-    $lock = Lockfile::read(new Filesystem, $this->icons.'/.icons.lock.json');
+    $lock = Lockfile::read(new Filesystem, $this->icons.'/.glyph.lock.json');
     $lock->put('x-mark', 'lucide', null, (string) $lock->get('x')['digest'], 'x');
     $lock->forget('x');
     $lock->save();

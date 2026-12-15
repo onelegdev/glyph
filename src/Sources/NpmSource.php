@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Sources;
+namespace Onelegdev\Glyph\Sources;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Http;
@@ -69,7 +69,7 @@ final class NpmSource extends ArchiveSource
         // would otherwise sit in memory once per copy of its bytes.
         $this->files->ensureDirectoryExists(dirname($archive));
 
-        $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
+        $response = Http::withHeaders(['User-Agent' => 'onelegdev/glyph'])
             ->timeout(120)
             ->retry(3, 200, throw: false)
             ->sink($archive)
@@ -100,7 +100,7 @@ final class NpmSource extends ArchiveSource
         // each version's `dist`, without the readme and manifest of every
         // release, which for a set released often is most of the bytes.
         $response = Http::withHeaders([
-            'User-Agent' => 'onelegdev/icons',
+            'User-Agent' => 'onelegdev/glyph',
             'Accept' => 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8',
         ])
             ->timeout(30)

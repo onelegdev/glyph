@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sources\DirectorySource;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sources\DirectorySource;
 
 /**
  * A set with Heroicons' layout, read from a directory rather than fetched.
@@ -30,7 +30,7 @@ function heroSet(array $overrides = []): IconSet
 }
 
 it('reads every set the package ships', function () {
-    $sets = config('icons.sets');
+    $sets = config('glyph.sets');
 
     foreach ($sets as $name => $definition) {
         expect(IconSet::fromArray($name, $definition))->toBeInstanceOf(IconSet::class);
@@ -40,8 +40,8 @@ it('reads every set the package ships', function () {
 });
 
 it('reads where a set comes from and the release it is pinned to', function () {
-    $hero = IconSet::fromArray('hero', config('icons.sets.hero'));
-    $lucide = IconSet::fromArray('lucide', config('icons.sets.lucide'));
+    $hero = IconSet::fromArray('hero', config('glyph.sets.hero'));
+    $lucide = IconSet::fromArray('lucide', config('glyph.sets.lucide'));
 
     expect($hero)
         ->npm->toBe('heroicons')
@@ -59,7 +59,7 @@ it('reads where a set comes from and the release it is pinned to', function () {
 });
 
 it('reads the commit a repository set pins its ref to', function () {
-    $set = IconSet::fromArray('lucide', [...config('icons.sets.lucide'), 'commit' => str_repeat('ab', 20)]);
+    $set = IconSet::fromArray('lucide', [...config('glyph.sets.lucide'), 'commit' => str_repeat('ab', 20)]);
 
     expect($set->commit)->toBe(str_repeat('ab', 20));
 });
@@ -89,32 +89,32 @@ it('borrows the largest drawing a style has for a size it does not draw', functi
 });
 
 it('has nothing for a style the set does not draw', function () {
-    $set = IconSet::fromArray('lucide', config('icons.sets.lucide'));
+    $set = IconSet::fromArray('lucide', config('glyph.sets.lucide'));
 
     expect($set->drawnAt('solid', 24))->toBeNull()
         ->and($set->paths('solid', 24, 'bell'))->toBe([]);
 });
 
 it('offers every spelling of a cell, in the order declared', function () {
-    $set = IconSet::fromArray('bootstrap', config('icons.sets.bootstrap'));
+    $set = IconSet::fromArray('bootstrap', config('glyph.sets.bootstrap'));
 
     expect($set->paths('solid', 24, 'person-x'))->toBe(['person-x-fill.svg', 'person-fill-x.svg']);
 });
 
 it('skips a split spelling for a name with nothing to split', function () {
-    $set = IconSet::fromArray('bootstrap', config('icons.sets.bootstrap'));
+    $set = IconSet::fromArray('bootstrap', config('glyph.sets.bootstrap'));
 
     expect($set->paths('solid', 24, 'bell'))->toBe(['bell-fill.svg']);
 });
 
 it('derives the directories to list from the patterns', function () {
     expect(heroSet()->directories())->toBe(['24/outline', '24/solid', '20/solid', '16/solid'])
-        ->and(IconSet::fromArray('lucide', config('icons.sets.lucide'))->directories())->toBe(['']);
+        ->and(IconSet::fromArray('lucide', config('glyph.sets.lucide'))->directories())->toBe(['']);
 });
 
 it('reads a listed file back through the pattern that named it', function () {
-    $phosphor = IconSet::fromArray('phosphor', config('icons.sets.phosphor'));
-    $bootstrap = IconSet::fromArray('bootstrap', config('icons.sets.bootstrap'));
+    $phosphor = IconSet::fromArray('phosphor', config('glyph.sets.phosphor'));
+    $bootstrap = IconSet::fromArray('bootstrap', config('glyph.sets.bootstrap'));
 
     expect($phosphor->nameFor('fill', 'heart-fill'))->toBe('heart')
         ->and($phosphor->nameFor('regular', 'heart'))->toBe('heart')
@@ -138,7 +138,7 @@ it('lists a name that looks like a number as a name', function () {
     file_put_contents($directory.'/123.svg', '<svg></svg>');
     file_put_contents($directory.'/0-circle.svg', '<svg></svg>');
 
-    $set = IconSet::fromArray('bootstrap', config('icons.sets.bootstrap'));
+    $set = IconSet::fromArray('bootstrap', config('glyph.sets.bootstrap'));
 
     try {
         expect($set->names(new DirectorySource(new Filesystem, $directory)))->toBe(['0-circle', '123']);
@@ -180,7 +180,7 @@ it('refuses a set it cannot read', function (mixed $definition, string $message)
 ]);
 
 it('reads where a set records the names its icons used to have', function () {
-    expect(IconSet::fromArray('lucide', config('icons.sets.lucide'))->aliases)->toBe('{name}.json')
+    expect(IconSet::fromArray('lucide', config('glyph.sets.lucide'))->aliases)->toBe('{name}.json')
         ->and(heroSet()->aliases)->toBeNull();
 });
 

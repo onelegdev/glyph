@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands;
+namespace Onelegdev\Glyph\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
-use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
-use Onelegdev\Icons\Console\Commands\Concerns\ReadsOptions;
-use Onelegdev\Icons\Console\Commands\Concerns\ScansProject;
-use Onelegdev\Icons\Lockfile;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Migration\Change;
-use Onelegdev\Icons\Migration\Changeset;
-use Onelegdev\Icons\Migration\Edit;
-use Onelegdev\Icons\Migration\IconFile;
-use Onelegdev\Icons\Migration\MigrationPlan;
-use Onelegdev\Icons\Migration\Rewriter;
-use Onelegdev\Icons\Migration\Status;
-use Onelegdev\Icons\Scanning\Classifier;
-use Onelegdev\Icons\Scanning\FluxInternals;
-use Onelegdev\Icons\Scanning\Reference;
-use Onelegdev\Icons\Scanning\Scanner;
-use Onelegdev\Icons\Sets\SetRepository;
-use Onelegdev\Icons\Targets\Target;
+use Onelegdev\Glyph\Console\Commands\Concerns\ReadsLockfile;
+use Onelegdev\Glyph\Console\Commands\Concerns\ReadsOptions;
+use Onelegdev\Glyph\Console\Commands\Concerns\ScansProject;
+use Onelegdev\Glyph\Lockfile;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Migration\Change;
+use Onelegdev\Glyph\Migration\Changeset;
+use Onelegdev\Glyph\Migration\Edit;
+use Onelegdev\Glyph\Migration\IconFile;
+use Onelegdev\Glyph\Migration\MigrationPlan;
+use Onelegdev\Glyph\Migration\Rewriter;
+use Onelegdev\Glyph\Migration\Status;
+use Onelegdev\Glyph\Scanning\Classifier;
+use Onelegdev\Glyph\Scanning\FluxInternals;
+use Onelegdev\Glyph\Scanning\Reference;
+use Onelegdev\Glyph\Scanning\Scanner;
+use Onelegdev\Glyph\Sets\SetRepository;
+use Onelegdev\Glyph\Targets\Target;
 use RuntimeException;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Process\Process;
@@ -48,10 +48,10 @@ class MigrateCommand extends Command
     use ReadsOptions;
     use ScansProject;
 
-    protected $signature = 'icons:migrate
+    protected $signature = 'glyph:migrate
         {--to= : The set to migrate to}
         {--from= : Migrate only the icons drawn from this set}
-        {--path=* : A file or directory to migrate instead of [icons.paths]}
+        {--path=* : A file or directory to migrate instead of [glyph.paths]}
         {--source= : A directory of the target set\'s SVGs to read instead of fetching it}
         {--ref= : The version or ref of the target set to read instead of the one it pins}
         {--offline : Read only what is already cached, and fail rather than fetch}
@@ -159,12 +159,12 @@ class MigrateCommand extends Command
         $from = $this->text('from');
 
         if ($to === null) {
-            throw new InvalidArgumentException('Name the set to migrate to, like `php artisan icons:migrate --to=lucide`.');
+            throw new InvalidArgumentException('Name the set to migrate to, like `php artisan glyph:migrate --to=lucide`.');
         }
 
         foreach (['--to' => $to, '--from' => $from] as $option => $set) {
             if ($set !== null && ! $sets->has($set)) {
-                throw new InvalidArgumentException("{$option} names [{$set}], which is not configured in [icons.sets].");
+                throw new InvalidArgumentException("{$option} names [{$set}], which is not configured in [glyph.sets].");
             }
         }
 
@@ -215,7 +215,7 @@ class MigrateCommand extends Command
         if ($missing !== []) {
             $missing = array_values(array_unique($missing));
 
-            throw new RuntimeException("[{$set->name}] has no drawing for [".implode('], [', $missing).'], which the migration needs. Check the names in [icons.map] against the release the set pins.');
+            throw new RuntimeException("[{$set->name}] has no drawing for [".implode('], [', $missing).'], which the migration needs. Check the names in [glyph.map] against the release the set pins.');
         }
 
         // Read again in `apply()`, which warns about what it ignores.
@@ -261,7 +261,7 @@ class MigrateCommand extends Command
         $config = $this->adopt($plan->to, $files);
 
         if ($config !== null) {
-            $changes->put($this->laravel->configPath('icons.php'), $config);
+            $changes->put($this->laravel->configPath('glyph.php'), $config);
         }
 
         try {
@@ -272,7 +272,7 @@ class MigrateCommand extends Command
             return self::FAILURE;
         }
 
-        config(['icons.set' => $plan->to]);
+        config(['glyph.set' => $plan->to]);
 
         if ($this->callSilently('view:clear') !== self::SUCCESS) {
             $this->components->warn('The compiled views could not be cleared. Run `php artisan view:clear`, or what renders may still be the old icons.');
@@ -282,7 +282,7 @@ class MigrateCommand extends Command
         $this->components->info("Migrated to [{$plan->to}]. Review it with `git diff`.");
 
         if ($config !== null && $this->laravel->configurationIsCached()) {
-            $this->components->warn('The configuration is cached, so the application keeps [icons.set] as it was until `php artisan config:cache` runs again.');
+            $this->components->warn('The configuration is cached, so the application keeps [glyph.set] as it was until `php artisan config:cache` runs again.');
         }
 
         $this->warnings($plan);
@@ -297,7 +297,7 @@ class MigrateCommand extends Command
     private function committed(MigrationPlan $plan, Target $target): bool
     {
         $paths = [...array_keys($plan->edits), $target->directory()];
-        $config = $this->laravel->configPath('icons.php');
+        $config = $this->laravel->configPath('glyph.php');
 
         if (is_file($config)) {
             $paths[] = $config;
@@ -339,11 +339,11 @@ class MigrateCommand extends Command
      */
     private function adopt(string $to, Filesystem $files): ?string
     {
-        $path = $this->laravel->configPath('icons.php');
+        $path = $this->laravel->configPath('glyph.php');
 
         if (! $files->isFile($path)) {
-            if (config('icons.set') !== $to) {
-                $this->components->warn("[icons.set] is still the package's default. Publish the config with `php artisan vendor:publish --tag=icons-config` and set it to [{$to}].");
+            if (config('glyph.set') !== $to) {
+                $this->components->warn("[glyph.set] is still the package's default. Publish the config with `php artisan vendor:publish --tag=glyph-config` and set it to [{$to}].");
             }
 
             return null;
@@ -353,7 +353,7 @@ class MigrateCommand extends Command
 
         // Only a name that is safe to write between quotes in PHP.
         if (! SetRepository::isName($to)) {
-            $this->components->warn("Set [icons.set] to [{$to}] in config/icons.php.");
+            $this->components->warn("Set [glyph.set] to [{$to}] in config/glyph.php.");
 
             return null;
         }
@@ -361,7 +361,7 @@ class MigrateCommand extends Command
         $updated = preg_replace('/([\'"]set[\'"]\s*=>\s*)([\'"])[a-z0-9_-]*\2/', '${1}\''.$to.'\'', $contents, 1, $count);
 
         if (! is_string($updated) || $count !== 1) {
-            $this->components->warn("Set [icons.set] to [{$to}] in config/icons.php. It is not a plain string there, so it was left as it is.");
+            $this->components->warn("Set [glyph.set] to [{$to}] in config/glyph.php. It is not a plain string there, so it was left as it is.");
 
             return null;
         }

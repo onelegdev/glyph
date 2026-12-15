@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands;
+namespace Onelegdev\Glyph\Console\Commands;
 
 use Illuminate\Console\Command;
 use InvalidArgumentException;
-use Onelegdev\Icons\Console\Commands\Concerns\ScansProject;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Scanning\Classifier;
-use Onelegdev\Icons\Scanning\FluxInternals;
-use Onelegdev\Icons\Scanning\Pattern;
-use Onelegdev\Icons\Scanning\Reference;
-use Onelegdev\Icons\Scanning\Scanner;
-use Onelegdev\Icons\Targets\Target;
+use Onelegdev\Glyph\Console\Commands\Concerns\ScansProject;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Scanning\Classifier;
+use Onelegdev\Glyph\Scanning\FluxInternals;
+use Onelegdev\Glyph\Scanning\Pattern;
+use Onelegdev\Glyph\Scanning\Reference;
+use Onelegdev\Glyph\Scanning\Scanner;
+use Onelegdev\Glyph\Targets\Target;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -34,8 +34,8 @@ class ScanCommand extends Command
 {
     use ScansProject;
 
-    protected $signature = 'icons:scan
-        {--path=* : A file or directory to scan instead of [icons.paths]}
+    protected $signature = 'glyph:scan
+        {--path=* : A file or directory to scan instead of [glyph.paths]}
         {--json : Print the report as JSON, for CI}
         {--fail-on-missing : Exit with a failure when a used icon has no file and is not drawn by Flux}';
 
@@ -150,7 +150,7 @@ class ScanCommand extends Command
 
         ksort($icons, SORT_STRING);
 
-        $set = config('icons.set');
+        $set = config('glyph.set');
 
         return [
             'set' => is_string($set) ? $set : null,
@@ -217,7 +217,7 @@ class ScanCommand extends Command
         if ($report['icons'] === []) {
             $this->components->info('No icons found.');
         } else {
-            $this->section('Icons'.($report['set'] === null ? '' : " ([icons.set] is {$report['set']})"));
+            $this->section('Icons'.($report['set'] === null ? '' : " ([glyph.set] is {$report['set']})"));
 
             $this->table(['Icon', 'Set', 'Uses', 'Files', 'Concept', 'Drawn by'], array_map(fn (array $icon): array => [
                 $icon['name'],
@@ -230,7 +230,7 @@ class ScanCommand extends Command
         }
 
         if ($report['dynamic'] !== []) {
-            $this->section('Dynamic references, which icons:migrate reports but does not rewrite');
+            $this->section('Dynamic references, which glyph:migrate reports but does not rewrite');
 
             foreach ($report['dynamic'] as $row) {
                 $this->components->twoColumnDetail(

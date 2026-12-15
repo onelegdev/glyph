@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons;
+namespace Onelegdev\Glyph;
 
 /**
  * The shape every icon name takes: lowercase words joined by `-` or `_`.

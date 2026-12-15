@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Sets;
+namespace Onelegdev\Glyph\Sets;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
-use Onelegdev\Icons\Sources\DirectorySource;
-use Onelegdev\Icons\Sources\GitHubSource;
-use Onelegdev\Icons\Sources\IconSource;
-use Onelegdev\Icons\Sources\NpmSource;
+use Onelegdev\Glyph\Sources\DirectorySource;
+use Onelegdev\Glyph\Sources\GitHubSource;
+use Onelegdev\Glyph\Sources\IconSource;
+use Onelegdev\Glyph\Sources\NpmSource;
 
 /**
- * The sets in `config('icons.sets')`, and where each one is read from.
+ * The sets in `config('glyph.sets')`, and where each one is read from.
  *
  * Config is read on every call rather than once, so a set changed at run time
- * (by a test, or by `icons:migrate` writing `icons.set`) is the set used.
+ * (by a test, or by `glyph:migrate` writing `glyph.set`) is the set used.
  * Manifests are the package's own files, so each is read once per process.
  */
 final class SetRepository
@@ -81,16 +81,16 @@ final class SetRepository
     }
 
     /**
-     * The name of the set this application draws from, `icons.set`.
+     * The name of the set this application draws from, `glyph.set`.
      */
     public function default(): string
     {
-        $name = $this->config->get('icons.set');
+        $name = $this->config->get('glyph.set');
 
         if (! is_string($name) || ! $this->has($name)) {
             $shown = is_string($name) ? $name : get_debug_type($name);
 
-            throw new InvalidArgumentException("[icons.set] is [{$shown}], which is not one of [icons.sets]. Name the set this application draws from.");
+            throw new InvalidArgumentException("[glyph.set] is [{$shown}], which is not one of [glyph.sets]. Name the set this application draws from.");
         }
 
         return $name;
@@ -217,13 +217,13 @@ final class SetRepository
     }
 
     /**
-     * Where fetched sets are cached, `icons.cache`.
+     * Where fetched sets are cached, `glyph.cache`.
      */
     public function cache(): string
     {
-        $cache = $this->config->get('icons.cache');
+        $cache = $this->config->get('glyph.cache');
 
-        return is_string($cache) && $cache !== '' ? rtrim($cache, '/') : storage_path('framework/icons');
+        return is_string($cache) && $cache !== '' ? rtrim($cache, '/') : storage_path('framework/glyph');
     }
 
     /**
@@ -231,7 +231,7 @@ final class SetRepository
      */
     private function githubToken(): ?string
     {
-        $token = $this->config->get('icons.github_token');
+        $token = $this->config->get('glyph.github_token');
 
         return is_string($token) && $token !== '' ? $token : null;
     }
@@ -241,7 +241,7 @@ final class SetRepository
      */
     private function definitions(): array
     {
-        $sets = $this->config->get('icons.sets');
+        $sets = $this->config->get('glyph.sets');
 
         if (! is_array($sets)) {
             return [];

@@ -3,16 +3,16 @@
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
-use Onelegdev\Icons\Sets\Manifest;
-use Onelegdev\Icons\Sets\SetRepository;
+use Onelegdev\Glyph\Sets\Manifest;
+use Onelegdev\Glyph\Sets\SetRepository;
 
 /*
  * `composer manifests`: write `resources/manifests/{set}.json` for the release
- * each set in `config/icons.php` pins. Run it after changing a pin, and commit
+ * each set in `config/glyph.php` pins. Run it after changing a pin, and commit
  * what it writes: the mapping tests read the names a pinned release has from
  * these files, so a pin bumped without them fails there rather than in an app.
  */
-Artisan::command('icons:manifests {sets?* : The sets to write, every shipped set if none}', function (SetRepository $repository, Filesystem $files): int {
+Artisan::command('glyph:manifests {sets?* : The sets to write, every shipped set if none}', function (SetRepository $repository, Filesystem $files): int {
     /** @var list<string> $names */
     $names = (array) $this->argument('sets') ?: array_keys($repository->all());
 

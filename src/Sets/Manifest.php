@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Sets;
+namespace Onelegdev\Glyph\Sets;
 
 use InvalidArgumentException;
-use Onelegdev\Icons\Sources\IconSource;
+use Onelegdev\Glyph\Sources\IconSource;
 
 /**
  * Every name one release of a set draws, and the names those icons used to
@@ -17,7 +17,7 @@ use Onelegdev\Icons\Sources\IconSource;
  * the release the set pins before anything is looked up by it.
  *
  * The package ships one per set in `resources/manifests`, written by
- * `composer manifests` from the release `config/icons.php` pins, so nothing is
+ * `composer manifests` from the release `config/glyph.php` pins, so nothing is
  * fetched to read one.
  */
 final readonly class Manifest

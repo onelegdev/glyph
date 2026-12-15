@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\Migration\Edit;
-use Onelegdev\Icons\Migration\Rewriter;
-use Onelegdev\Icons\Scanning\Scanner;
+use Onelegdev\Glyph\Migration\Edit;
+use Onelegdev\Glyph\Migration\Rewriter;
+use Onelegdev\Glyph\Scanning\Scanner;
 
 /**
  * Every name the scanner finds in a source that can be rewritten, as edits

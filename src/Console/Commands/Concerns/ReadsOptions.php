@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands\Concerns;
+namespace Onelegdev\Glyph\Console\Commands\Concerns;
 
 use Illuminate\Console\Command;
 

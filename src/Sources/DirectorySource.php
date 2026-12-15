@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Sources;
+namespace Onelegdev\Glyph\Sources;
 
 use Illuminate\Filesystem\Filesystem;
 

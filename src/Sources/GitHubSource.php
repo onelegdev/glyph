@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Sources;
+namespace Onelegdev\Glyph\Sources;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Http;
@@ -97,7 +97,7 @@ final class GitHubSource extends ArchiveSource
         // archive is the whole project, not just the set.
         $this->files->ensureDirectoryExists(dirname($archive));
 
-        $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
+        $response = Http::withHeaders(['User-Agent' => 'onelegdev/glyph'])
             ->timeout(120)
             ->retry(3, 200, throw: false)
             ->sink($archive)
@@ -135,7 +135,7 @@ final class GitHubSource extends ArchiveSource
      */
     public static function moved(string $set, string $tag, string $was, string $now, string $when): RuntimeException
     {
-        return new RuntimeException("[{$set}] {$tag} now points at commit [{$now}], but it pointed at [{$was}] {$when}. The tag was moved, so the drawings may not be the release you reviewed. If the move is expected, pin it with 'commit' => '{$now}' on the set in config/icons.php.");
+        return new RuntimeException("[{$set}] {$tag} now points at commit [{$now}], but it pointed at [{$was}] {$when}. The tag was moved, so the drawings may not be the release you reviewed. If the move is expected, pin it with 'commit' => '{$now}' on the set in config/glyph.php.");
     }
 
     /**
@@ -155,7 +155,7 @@ final class GitHubSource extends ArchiveSource
         $commit = $this->commit();
         $at = $commit ?? $this->reference;
 
-        $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
+        $response = Http::withHeaders(['User-Agent' => 'onelegdev/glyph'])
             ->timeout(30)
             ->get("https://raw.githubusercontent.com/{$this->repo}/".self::encode($at).'/'.self::encode($within));
 
@@ -261,7 +261,7 @@ final class GitHubSource extends ArchiveSource
         }
 
         $request = Http::withHeaders([
-            'User-Agent' => 'onelegdev/icons',
+            'User-Agent' => 'onelegdev/glyph',
             'Accept' => 'application/vnd.github.sha',
         ])->timeout(15);
 

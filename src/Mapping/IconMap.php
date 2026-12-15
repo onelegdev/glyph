@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Mapping;
+namespace Onelegdev\Glyph\Mapping;
 
 use InvalidArgumentException;
-use Onelegdev\Icons\Sets\Manifest;
+use Onelegdev\Glyph\Sets\Manifest;
 
 /**
  * What one set's icon is called in another.
@@ -15,7 +15,7 @@ use Onelegdev\Icons\Sets\Manifest;
  * it stands for; then to the name the other set draws that concept by.
  *
  * The package's rows are in `resources/maps/core.php`. An application adds or
- * changes rows in `icons.map`.
+ * changes rows in `glyph.map`.
  */
 final class IconMap
 {
@@ -64,7 +64,7 @@ final class IconMap
     {
         $rows = self::rows($rows, 'The icon map');
 
-        foreach (self::rows($overrides, '[icons.map]') as $key => $row) {
+        foreach (self::rows($overrides, '[glyph.map]') as $key => $row) {
             $rows[$key] = is_array($row) && is_array($rows[$key] ?? null) ? array_replace($rows[$key], $row) : $row;
         }
 

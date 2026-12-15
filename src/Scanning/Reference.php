@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Scanning;
+namespace Onelegdev\Glyph\Scanning;
 
 /**
  * One place a project names an icon.

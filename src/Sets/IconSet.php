@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Sets;
+namespace Onelegdev\Glyph\Sets;
 
 use InvalidArgumentException;
-use Onelegdev\Icons\Sources\IconSource;
+use Onelegdev\Glyph\Sources\IconSource;
 
 /**
  * One icon set, as a matrix of styles against pixel sizes.
@@ -17,7 +17,7 @@ use Onelegdev\Icons\Sources\IconSource;
  * largest drawing its style has, so one model covers all of them.
  *
  * Parsed once, here, so that everything downstream deals in checked values
- * rather than in whatever `config('icons.sets')` was left holding.
+ * rather than in whatever `config('glyph.sets')` was left holding.
  */
 final class IconSet
 {

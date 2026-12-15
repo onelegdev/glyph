@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Scanning;
+namespace Onelegdev\Glyph\Scanning;
 
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\IconName;
+use Onelegdev\Glyph\IconName;
 
 /**
  * Finds every place a project names an icon.

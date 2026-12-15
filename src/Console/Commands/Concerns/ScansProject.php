@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands\Concerns;
+namespace Onelegdev\Glyph\Console\Commands\Concerns;
 
 use Illuminate\Console\Command;
 use InvalidArgumentException;
@@ -16,7 +16,7 @@ trait ScansProject
 {
     /**
      * The paths to scan: those given with `--path`, from the project's root,
-     * or `icons.paths`.
+     * or `glyph.paths`.
      *
      * @return list<string>
      */
@@ -26,7 +26,7 @@ trait ScansProject
         $given = (array) $this->option('path');
 
         if ($given === []) {
-            $configured = config('icons.paths');
+            $configured = config('glyph.paths');
 
             return array_values(array_filter(is_array($configured) ? $configured : [], is_string(...)));
         }

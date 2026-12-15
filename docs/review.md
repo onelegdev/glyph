@@ -1,4 +1,4 @@
-# Kodgranskning av onelegdev/icons
+# Kodgranskning av onelegdev/glyph
 
 Granskad 2026-12-15 mot `main` (908b798). Inga ändringar i koden: det här är bara en lista.
 
@@ -38,7 +38,7 @@ Utgångsläge: `composer test` är grönt. PHPStan nivå 7 ger 0 fel, Pint passe
 
 Behåll Blade-kontrollerna (`{{`, `@`, `<?`) som ett extra lager.
 
-### S2 · Medel · Namn i lockfilen valideras inte, så `icons:status --update` kan skriva över godtyckliga `.blade.php`
+### S2 · Medel · Namn i lockfilen valideras inte, så `glyph:status --update` kan skriva över godtyckliga `.blade.php`
 
 `src/Lockfile.php:37-47`, `src/Console/Commands/StatusCommand.php:220-263`, `src/Targets/FluxTarget.php:51-54`
 
@@ -49,7 +49,7 @@ Behåll Blade-kontrollerna (`{{`, `@`, `<?`) som ett extra lager.
 
 `Classifier::hasFile()` validerar namnet, men `StatusCommand` gör det inte.
 
-**Hotbild:** en pull request som ändrar `.icons.lock.json` (en JSON-diff som sällan granskas noga).
+**Hotbild:** en pull request som ändrar `.glyph.lock.json` (en JSON-diff som sällan granskas noga).
 
 **Förslag:**
 - Validera nycklar och `name` mot NAME-regexen i `Lockfile::read()` och hoppa över ogiltiga poster.
@@ -81,7 +81,7 @@ Om `dist.integrity` saknas eller inte är `sha512-…` görs ingen kontroll alls
 
 `src/Sources/ArchiveSource.php:92-108, 141-157, 166-218`
 
-`unpack()` skriver post för post och kastar mitt i loopen, till exempel vid en krock vid utplattning, en post som pekar utanför eller ett diskfel. Det som hann skrivas ligger kvar i cachen. När en GitHub-källa inte läses hel (`icons:add lucide.bell`) svarar `has()` från katalogen först, så filer från ett avvisat eller halvt arkiv kan användas.
+`unpack()` skriver post för post och kastar mitt i loopen, till exempel vid en krock vid utplattning, en post som pekar utanför eller ett diskfel. Det som hann skrivas ligger kvar i cachen. När en GitHub-källa inte läses hel (`glyph:add lucide.bell`) svarar `has()` från katalogen först, så filer från ett avvisat eller halvt arkiv kan användas.
 
 **Förslag:**
 - Packa upp till en temporär katalog och `rename()` den på plats först när allt lyckats.
@@ -100,7 +100,7 @@ Config är betrodd PHP, så det här är härdning snarare än hål.
 - Vägra `--}}`, `{{` och `@` i `notice` och versionen.
 - Validera `--ref` (`^[A-Za-z0-9._/-]+$`, utan `..`) och kör `rawurlencode` per segment.
 
-### S7 · Låg · Sökläget i `icons:add` hoppar över namnvalideringen
+### S7 · Låg · Sökläget i `glyph:add` hoppar över namnvalideringen
 
 `src/Console/Commands/AddCommand.php:209-228`
 
@@ -112,7 +112,7 @@ Namn som anges på kommandoraden prövas mot `NAME`. Namn som väljs i `search()
 
 ## 2. Robusthet och korrekthet
 
-### R1 · Medel · `icons:migrate` skriver inte atomiskt
+### R1 · Medel · `glyph:migrate` skriver inte atomiskt
 
 `src/Console/Commands/MigrateCommand.php:202-240`
 
@@ -134,7 +134,7 @@ Namn som anges på kommandoraden prövas mot `NAME`. Namn som väljs i `search()
 
 `src/Console/Commands/MigrateCommand.php:280-315`
 
-`config/icons.php` skrivs om, men om `config:cache` har körts ändras inte `icons.set` förrän cachen byggs om. Metoden använder dessutom `file_get_contents`/`file_put_contents` i stället för det injicerade `Filesystem`.
+`config/glyph.php` skrivs om, men om `config:cache` har körts ändras inte `glyph.set` förrän cachen byggs om. Metoden använder dessutom `file_get_contents`/`file_put_contents` i stället för det injicerade `Filesystem`.
 
 **Förslag:**
 - Varna när `$this->laravel->configurationIsCached()` är sant.
@@ -148,7 +148,7 @@ Namn som anges på kommandoraden prövas mot `NAME`. Namn som väljs i `search()
 
 **Förslag:** ta med `--ignored=matching` och behandla träffar som ändringar som inte är committade.
 
-### R5 · Låg · Ikonnamn i `icons.map` valideras inte
+### R5 · Låg · Ikonnamn i `glyph.map` valideras inte
 
 `src/Mapping/Concept.php:85-98`
 
@@ -193,10 +193,10 @@ Kedjan är `$response->body()`, sedan `put()`, sedan `PharData` som läser filen
 
 ### P3 · Låg · Manifesten avkodas flera gånger per körning
 
-`src/Icons.php:33-40`, `src/IconsServiceProvider.php:33`, `src/Scanning/Classifier.php:209-230`
+`src/Icons.php:33-40`, `src/GlyphServiceProvider.php:33`, `src/Scanning/Classifier.php:209-230`
 
 Cirka 400 kB JSON läses och avkodas på tre ställen:
-- i `Icons::map()`, via `IconMap`-bindningen som byggs om vid varje resolve
+- i `Glyph::map()`, via `IconMap`-bindningen som byggs om vid varje resolve
 - i `Classifier::manifests()`
 - i `$sets->manifest($to)`
 
@@ -221,6 +221,8 @@ Det gäller `SetRepository`, `FluxTarget`, `Icons` och providern. Injicera `Illu
 ### Q4 · Den globala facade-aliaset `Icons` kan krocka
 
 `composer.json` registrerar aliaset automatiskt. Många appar har en egen `Icons`-klass, Blade-komponent eller enum. Överväg att ta bort det automatiska aliaset; facaden fungerar fortfarande via sin fullständiga klass.
+
+**Åtgärdat:** paketet heter nu `onelegdev/glyph`, och facaden och aliaset heter `Glyph`.
 
 ### Q5 · Ingen rad i `php artisan about`
 
@@ -264,7 +266,7 @@ Båda är billiga steg att lägga till i `tests.yml`.
 
 - lockfilsnycklar med `..` (S2)
 - en avbruten uppackning följd av en läsning av en enstaka fil (S5)
-- `icons:migrate -n` (R2)
+- `glyph:migrate -n` (R2)
 - `adopt()` med cachad config (R3)
 - en kartrad med ett ogiltigt namn (R5)
 
@@ -272,7 +274,7 @@ Båda är billiga steg att lägga till i `tests.yml`.
 
 ## 7. Utvecklarupplevelse och funktioner (nice-to-have)
 
-### D1 · `icons:scan --json` avslutar alltid med 0
+### D1 · `glyph:scan --json` avslutar alltid med 0
 
 För CI vore en `--fail-on-missing` användbar, eller en exitkod skild från 0 när ikoner saknas.
 
@@ -280,7 +282,7 @@ För CI vore en `--fail-on-missing` användbar, eller en exitkod skild från 0 n
 
 Stöd en valfri `GITHUB_TOKEN` för anrop mot `api.github.com`, som har en gräns på 60 anrop per timme utan autentisering.
 
-### D3 · `icons.paths` täcker inte `config/`
+### D3 · `glyph.paths` täcker inte `config/`
 
 Standardvärdet är `resources/views` och `app`. Navigationsarrayer i `config/*.php` hittas därför inte. Dokumentera det, eller lägg till sökvägen.
 
@@ -290,7 +292,7 @@ Standardvärdet är `resources/views` och `app`. Navigationsarrayer i `config/*.
 
 1. **S1**: allowlist-baserad SVG-sanering och tester (T1)
 2. **S2**: validera lockfilen, och samla NAME-regexen (Q1)
-3. **R2** och **R1**: ett säkrare `icons:migrate`
+3. **R2** och **R1**: ett säkrare `glyph:migrate`
 4. **S3**, **S4** och **S5**: härda leveranskedjan
 5. **P1** och **P2**: strömmad nedladdning och mindre metadata
 6. Resten efter tycke

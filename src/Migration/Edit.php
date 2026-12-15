@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Migration;
+namespace Onelegdev\Glyph\Migration;
 
 /**
  * One name written in one place, and the name to write there instead.

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands;
+namespace Onelegdev\Glyph\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
-use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
-use Onelegdev\Icons\Console\Commands\Concerns\ReadsOptions;
-use Onelegdev\Icons\Lockfile;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sets\SetRepository;
-use Onelegdev\Icons\Sources\IconSource;
-use Onelegdev\Icons\Targets\Target;
+use Onelegdev\Glyph\Console\Commands\Concerns\ReadsLockfile;
+use Onelegdev\Glyph\Console\Commands\Concerns\ReadsOptions;
+use Onelegdev\Glyph\Lockfile;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sets\SetRepository;
+use Onelegdev\Glyph\Sources\IconSource;
+use Onelegdev\Glyph\Targets\Target;
 use RuntimeException;
 
 /**
@@ -49,7 +49,7 @@ class StatusCommand extends Command
 
     private const string UNCHECKED = 'unchecked';
 
-    protected $signature = 'icons:status
+    protected $signature = 'glyph:status
         {--set= : Check only the icons drawn from this set}
         {--from= : A directory of SVGs to compare against instead of fetching the set}
         {--ref= : The version or ref to compare against instead of the one the set pins}
@@ -129,7 +129,7 @@ class StatusCommand extends Command
         $only = $this->text('set');
 
         if ($only !== null && ! $sets->has($only)) {
-            throw new InvalidArgumentException("--set names [{$only}], which is not configured in [icons.sets].");
+            throw new InvalidArgumentException("--set names [{$only}], which is not configured in [glyph.sets].");
         }
 
         $groups = [];

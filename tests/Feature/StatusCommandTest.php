@@ -42,7 +42,7 @@ function releasedSet(array $releases): void
         ...$responses,
     ]);
 
-    config(['icons.sets.acme' => [
+    config(['glyph.sets.acme' => [
         'npm' => '@acme/icons',
         'version' => (string) array_key_first($releases),
         'path' => 'icons',
@@ -58,15 +58,15 @@ function releasedSet(array $releases): void
 function renameGenerated(string $from, string $to): void
 {
     $files = new Filesystem;
-    $directory = config('icons.path');
+    $directory = config('glyph.path');
 
     $files->move("{$directory}/{$from}.blade.php", "{$directory}/{$to}.blade.php");
 
-    $lock = json_decode($files->get("{$directory}/.icons.lock.json"), true);
+    $lock = json_decode($files->get("{$directory}/.glyph.lock.json"), true);
     $lock[$to] = ['set' => $lock[$from]['set'], 'name' => $from, ...array_diff_key($lock[$from], ['set' => true])];
     unset($lock[$from]);
 
-    $files->put("{$directory}/.icons.lock.json", json_encode($lock));
+    $files->put("{$directory}/.glyph.lock.json", json_encode($lock));
 }
 
 /**
@@ -76,11 +76,11 @@ function renameGenerated(string $from, string $to): void
  */
 function recorded(): array
 {
-    return (array) json_decode((string) file_get_contents(config('icons.path').'/.icons.lock.json'), true);
+    return (array) json_decode((string) file_get_contents(config('glyph.path').'/.glyph.lock.json'), true);
 }
 
 it('says when nothing has been generated', function () {
-    $this->artisan('icons:status')
+    $this->artisan('glyph:status')
         ->expectsOutputToContain('No icons have been generated into '.$this->icons.'.')
         ->assertSuccessful();
 });
@@ -88,9 +88,9 @@ it('says when nothing has been generated', function () {
 it('reports every icon level with the release its set pins', function () {
     releasedSet(['1.0.0' => ['bell' => 'M1 1', 'x' => 'M2 2']]);
 
-    $this->artisan('icons:add', ['icons' => ['acme.bell', 'acme.x']])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['acme.bell', 'acme.x']])->assertSuccessful();
 
-    $this->artisan('icons:status')
+    $this->artisan('glyph:status')
         ->expectsOutputToContain('against 1.0.0')
         ->expectsOutputToContain('unchanged')
         ->expectsOutputToContain('Every generated icon is level with the set it came from.')
@@ -104,11 +104,11 @@ it('says which icons a new release redraws, and regenerates them with --update',
         '1.1.0' => ['bell' => 'M9 9', 'x' => 'M2 2'],
     ]);
 
-    $this->artisan('icons:add', ['icons' => ['acme.bell', 'acme.x']])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['acme.bell', 'acme.x']])->assertSuccessful();
 
-    config(['icons.sets.acme.version' => '1.1.0']);
+    config(['glyph.sets.acme.version' => '1.1.0']);
 
-    $this->artisan('icons:status')
+    $this->artisan('glyph:status')
         ->expectsOutputToContain('against 1.1.0')
         ->expectsOutputToContain('redrawn upstream')
         ->expectsOutputToContain('1 icon(s) changed upstream. Run this again with --update')
@@ -116,7 +116,7 @@ it('says which icons a new release redraws, and regenerates them with --update',
 
     expect(file_get_contents($this->icons.'/bell.blade.php'))->toContain('M1 1');
 
-    $this->artisan('icons:status', ['--update' => true])
+    $this->artisan('glyph:status', ['--update' => true])
         ->expectsOutputToContain('redrawn upstream, regenerated')
         ->expectsOutputToContain('1 icon(s) regenerated in '.$this->icons.'.')
         ->assertSuccessful();
@@ -126,7 +126,7 @@ it('says which icons a new release redraws, and regenerates them with --update',
         // Not redrawn, so still what it was read from.
         ->and(recorded()['x']['version'])->toBe('1.0.0');
 
-    $this->artisan('icons:status')
+    $this->artisan('glyph:status')
         ->expectsOutputToContain('Every generated icon is level with the set it came from.')
         ->assertSuccessful();
 });
@@ -137,9 +137,9 @@ it('compares the release the set pins against --ref without changing anything', 
         '2.0.0' => ['bell' => 'M9 9'],
     ]);
 
-    $this->artisan('icons:add', ['icons' => ['acme.bell']])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['acme.bell']])->assertSuccessful();
 
-    $this->artisan('icons:status', ['--ref' => '2.0.0'])
+    $this->artisan('glyph:status', ['--ref' => '2.0.0'])
         ->expectsOutputToContain('against 2.0.0')
         ->expectsOutputToContain('redrawn upstream')
         ->assertSuccessful();
@@ -153,11 +153,11 @@ it('keeps an icon its set no longer draws, and says so', function () {
         '1.1.0' => ['x' => 'M2 2'],
     ]);
 
-    $this->artisan('icons:add', ['icons' => ['acme.bell']])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['acme.bell']])->assertSuccessful();
 
-    config(['icons.sets.acme.version' => '1.1.0']);
+    config(['glyph.sets.acme.version' => '1.1.0']);
 
-    $this->artisan('icons:status', ['--update' => true])
+    $this->artisan('glyph:status', ['--update' => true])
         ->expectsOutputToContain('no longer in the set, kept')
         ->expectsOutputToContain('1 icon(s) are no longer in their set at this release, and were kept as they are.')
         ->assertSuccessful();
@@ -168,52 +168,52 @@ it('keeps an icon its set no longer draws, and says so', function () {
 
 it('follows an icon its set has renamed, and draws the new one under the old name', function () {
     // Lucide's `trash-2` is `trash` at the release the package pins.
-    $this->artisan('icons:add', ['icons' => ['lucide.trash'], '--from' => fixture('sets/lucide-map')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.trash'], '--from' => fixture('sets/lucide-map')])->assertSuccessful();
 
     renameGenerated('trash', 'trash-2');
 
     $lock = recorded();
     $lock['trash-2'] = ['set' => 'lucide', 'digest' => 'from-an-older-release'];
-    file_put_contents($this->icons.'/.icons.lock.json', json_encode($lock));
+    file_put_contents($this->icons.'/.glyph.lock.json', json_encode($lock));
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide-map')])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide-map')])
         ->expectsOutputToContain('renamed upstream to [trash]')
         ->assertSuccessful();
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide-map'), '--update' => true])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide-map'), '--update' => true])
         ->expectsOutputToContain('renamed upstream to [trash], regenerated')
         ->assertSuccessful();
 
     expect(file_exists($this->icons.'/trash-2.blade.php'))->toBeTrue()
         ->and(recorded()['trash-2'])->toMatchArray(['set' => 'lucide', 'name' => 'trash']);
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide-map')])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide-map')])
         ->expectsOutputToContain('trash-2 (trash)')
         ->expectsOutputToContain('Every generated icon is level with the set it came from.')
         ->assertSuccessful();
 });
 
 it('compares an icon drawn under another name by the drawing it was read from', function () {
-    $this->artisan('icons:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     renameGenerated('x', 'x-mark');
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide')])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide')])
         ->expectsOutputToContain('x-mark (x)')
         ->expectsOutputToContain('unchanged')
         ->assertSuccessful();
 });
 
 it('checks an icon read from a directory only against a directory', function () {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
-    $this->artisan('icons:status')
+    $this->artisan('glyph:status')
         ->expectsOutputToContain('read from a directory, check it with --set and --from')
         ->expectsOutputToContain('1 icon(s) were not checked.')
         ->doesntExpectOutputToContain('Every generated icon is level')
         ->assertSuccessful();
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide')])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide')])
         ->expectsOutputToContain('against a directory')
         ->expectsOutputToContain('unchanged')
         ->assertSuccessful();
@@ -222,17 +222,17 @@ it('checks an icon read from a directory only against a directory', function () 
 });
 
 it('forgets an icon whose file is gone with --update', function () {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell', 'lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell', 'lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     unlink($this->icons.'/bell.blade.php');
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide')])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide')])
         ->expectsOutputToContain('gone')
         ->assertSuccessful();
 
     expect(recorded())->toHaveKey('bell');
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide'), '--update' => true])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide'), '--update' => true])
         ->expectsOutputToContain('gone, forgotten')
         ->assertSuccessful();
 
@@ -241,9 +241,9 @@ it('forgets an icon whose file is gone with --update', function () {
 
 it('says when a set it recorded is no longer configured', function () {
     (new Filesystem)->ensureDirectoryExists($this->icons);
-    file_put_contents($this->icons.'/.icons.lock.json', json_encode(['bell' => ['set' => 'retired', 'version' => '1.0.0', 'digest' => 'abc']]));
+    file_put_contents($this->icons.'/.glyph.lock.json', json_encode(['bell' => ['set' => 'retired', 'version' => '1.0.0', 'digest' => 'abc']]));
 
-    $this->artisan('icons:status')
+    $this->artisan('glyph:status')
         ->expectsOutputToContain('not configured, not checked')
         ->expectsOutputToContain('1 icon(s) were not checked.')
         ->assertSuccessful();
@@ -252,11 +252,11 @@ it('says when a set it recorded is no longer configured', function () {
 it('fails where a set cannot be read', function () {
     releasedSet(['1.0.0' => ['bell' => 'M1 1']]);
 
-    $this->artisan('icons:add', ['icons' => ['acme.bell']])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['acme.bell']])->assertSuccessful();
 
-    config(['icons.sets.acme.version' => '1.1.0']);
+    config(['glyph.sets.acme.version' => '1.1.0']);
 
-    $this->artisan('icons:status', ['--offline' => true])
+    $this->artisan('glyph:status', ['--offline' => true])
         ->expectsOutputToContain('No cached copy of [acme] at [1.1.0]')
         ->expectsOutputToContain('1 icon(s) were not checked.')
         ->doesntExpectOutputToContain('Every generated icon is level')
@@ -264,22 +264,22 @@ it('fails where a set cannot be read', function () {
 });
 
 it('needs --set to read one directory or ref for icons from several sets', function (string $option) {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
-    $this->artisan('icons:add', ['icons' => ['hero.x-mark'], '--from' => fixture('sets/hero')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['hero.x-mark'], '--from' => fixture('sets/hero')])->assertSuccessful();
 
-    $this->artisan('icons:status', ["--{$option}" => fixture('sets/lucide')])
+    $this->artisan('glyph:status', ["--{$option}" => fixture('sets/lucide')])
         ->expectsOutputToContain("The icons come from [hero], [lucide], and --{$option} is read as one of them. Name it with --set.")
         ->assertFailed();
 })->with(['from', 'ref']);
 
 it('refuses a set that is not configured', function () {
-    $this->artisan('icons:status', ['--set' => 'nope'])
-        ->expectsOutputToContain('--set names [nope], which is not configured in [icons.sets].')
+    $this->artisan('glyph:status', ['--set' => 'nope'])
+        ->expectsOutputToContain('--set names [nope], which is not configured in [glyph.sets].')
         ->assertFailed();
 });
 
 it('passes over lockfile entries whose names are not icon names', function () {
-    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    $this->artisan('glyph:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
 
     $view = dirname($this->icons, 2).'/welcome.blade.php';
     file_put_contents($view, '<h1>Welcome</h1>');
@@ -287,9 +287,9 @@ it('passes over lockfile entries whose names are not icon names', function () {
     $lock = recorded();
     $lock['../../welcome'] = ['set' => 'lucide', 'name' => 'bell', 'digest' => 'tampered'];
     $lock['x'] = ['set' => 'lucide', 'name' => '../bell', 'digest' => 'tampered'];
-    file_put_contents($this->icons.'/.icons.lock.json', json_encode($lock));
+    file_put_contents($this->icons.'/.glyph.lock.json', json_encode($lock));
 
-    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide'), '--update' => true])
+    $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide'), '--update' => true])
         ->expectsOutputToContain('has entries that were ignored, since they are not whole or not named like an icon: [../../welcome], [x].')
         ->doesntExpectOutputToContain('welcome  ')
         ->assertSuccessful();

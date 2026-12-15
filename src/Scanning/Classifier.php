@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Scanning;
+namespace Onelegdev\Glyph\Scanning;
 
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
-use Onelegdev\Icons\IconName;
-use Onelegdev\Icons\Lockfile;
-use Onelegdev\Icons\Sets\Manifest;
-use Onelegdev\Icons\Sets\SetRepository;
-use Onelegdev\Icons\Targets\Target;
+use Onelegdev\Glyph\IconName;
+use Onelegdev\Glyph\Lockfile;
+use Onelegdev\Glyph\Sets\Manifest;
+use Onelegdev\Glyph\Sets\SetRepository;
+use Onelegdev\Glyph\Targets\Target;
 
 /**
  * Which set an icon name is drawn from in this application.

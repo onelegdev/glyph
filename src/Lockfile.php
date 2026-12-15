@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons;
+namespace Onelegdev\Glyph;
 
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\Sources\IconSource;
+use Onelegdev\Glyph\Sources\IconSource;
 
 /**
  * What this package has written, beside what it wrote.
@@ -49,7 +49,7 @@ final class Lockfile
         //
         // A name that is not an icon name is passed over: the lockfile is
         // edited in pull requests, and a key like `../../welcome` would have
-        // `icons:status --update` write over a view outside the icons.
+        // `glyph:status --update` write over a view outside the icons.
         foreach (is_array($decoded) ? $decoded : [] as $name => $entry) {
             if (
                 is_array($entry)

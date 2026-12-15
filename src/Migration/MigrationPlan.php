@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Migration;
+namespace Onelegdev\Glyph\Migration;
 
-use Onelegdev\Icons\Mapping\Concept;
-use Onelegdev\Icons\Mapping\IconMap;
-use Onelegdev\Icons\Scanning\Classifier;
-use Onelegdev\Icons\Scanning\FluxInternals;
-use Onelegdev\Icons\Scanning\Pattern;
-use Onelegdev\Icons\Scanning\Reference;
-use Onelegdev\Icons\Sets\Manifest;
+use Onelegdev\Glyph\Mapping\Concept;
+use Onelegdev\Glyph\Mapping\IconMap;
+use Onelegdev\Glyph\Scanning\Classifier;
+use Onelegdev\Glyph\Scanning\FluxInternals;
+use Onelegdev\Glyph\Scanning\Pattern;
+use Onelegdev\Glyph\Scanning\Reference;
+use Onelegdev\Glyph\Sets\Manifest;
 
 /**
  * What moving a project to another set takes, worked out before anything is
@@ -290,7 +290,7 @@ final readonly class MigrationPlan
         if ($had[0] !== $drawing || $had[3] !== $byFlux) {
             $draws = fn (string $drawing, bool $byFlux): string => $byFlux ? "Flux's {$drawing}" : $drawing;
 
-            $conflicts[] = "[{$name}] would have to draw both [{$draws($had[0], $had[3])}] and [{$draws($drawing, $byFlux)}]. Give one of them another name in [icons.map].";
+            $conflicts[] = "[{$name}] would have to draw both [{$draws($had[0], $had[3])}] and [{$draws($drawing, $byFlux)}]. Give one of them another name in [glyph.map].";
 
             return;
         }

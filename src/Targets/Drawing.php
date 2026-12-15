@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Targets;
+namespace Onelegdev\Glyph\Targets;
 
 use DOMAttr;
 use DOMCdataSection;

@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sets\Manifest;
-use Onelegdev\Icons\Sources\DirectorySource;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sets\Manifest;
+use Onelegdev\Glyph\Sources\DirectorySource;
 
 /**
  * A flat set that keeps its aliases the way Lucide does, read from files this
@@ -43,7 +43,7 @@ function aliasesFile(array $aliases): string
  */
 function shippedSet(string $name): IconSet
 {
-    return IconSet::fromArray($name, config("icons.sets.{$name}"));
+    return IconSet::fromArray($name, config("glyph.sets.{$name}"));
 }
 
 it('reads every name a set draws and the names they used to have', function () {

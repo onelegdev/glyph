@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Console\Commands\Concerns;
+namespace Onelegdev\Glyph\Console\Commands\Concerns;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
-use Onelegdev\Icons\Lockfile;
-use Onelegdev\Icons\Sets\IconSet;
-use Onelegdev\Icons\Sources\GitHubSource;
-use Onelegdev\Icons\Sources\IconSource;
-use Onelegdev\Icons\Targets\Target;
+use Onelegdev\Glyph\Lockfile;
+use Onelegdev\Glyph\Sets\IconSet;
+use Onelegdev\Glyph\Sources\GitHubSource;
+use Onelegdev\Glyph\Sources\IconSource;
+use Onelegdev\Glyph\Targets\Target;
 use RuntimeException;
 
 /**

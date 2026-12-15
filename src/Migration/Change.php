@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Migration;
+namespace Onelegdev\Glyph\Migration;
 
-use Onelegdev\Icons\Mapping\Concept;
-use Onelegdev\Icons\Scanning\Reference;
+use Onelegdev\Glyph\Mapping\Concept;
+use Onelegdev\Glyph\Scanning\Reference;
 
 /**
  * One name a migration carries to the target set, or leaves where it is.

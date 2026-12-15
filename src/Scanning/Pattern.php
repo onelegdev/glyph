@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Scanning;
+namespace Onelegdev\Glyph\Scanning;
 
 /**
  * How a reference names its icon, which decides whether a migration can

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Onelegdev\Icons\Mapping;
+namespace Onelegdev\Glyph\Mapping;
 
 use InvalidArgumentException;
-use Onelegdev\Icons\IconName;
+use Onelegdev\Glyph\IconName;
 
 /**
  * One thing an icon stands for, and the name each set draws it by.
