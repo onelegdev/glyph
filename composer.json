@@ -29,6 +29,8 @@
     ],
     "require": {
         "php": "^8.3",
+        "ext-dom": "*",
+        "ext-libxml": "*",
         "ext-phar": "*",
         "ext-zlib": "*",
         "composer-runtime-api": "^2.2",
