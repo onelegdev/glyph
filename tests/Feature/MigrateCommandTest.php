@@ -675,3 +675,76 @@ it('needs a set to migrate to, and one that is configured', function (array $opt
     'unknown from' => [['--to' => 'lucide', '--from' => 'fontawesome'], '--from names [fontawesome], which is not configured'],
     'the same set' => [['--to' => 'lucide', '--from' => 'lucide'], '--from and --to both name [lucide]'],
 ]);
+
+/**
+ * Every file in a directory, hidden ones too, and a digest of what it holds.
+ *
+ * @return array<string, string>
+ */
+function snapshotOf(string $directory): array
+{
+    $files = [];
+
+    foreach ((new Filesystem)->allFiles($directory, hidden: true) as $file) {
+        $files[str_replace('\\', '/', $file->getRelativePathname())] = (string) md5_file($file->getPathname());
+    }
+
+    ksort($files, SORT_STRING);
+
+    return $files;
+}
+
+/**
+ * A filesystem that fails where a test says, the way a full disk or a file
+ * held open would.
+ */
+function failingFilesystem(?Closure $put = null, ?Closure $move = null): Filesystem
+{
+    return new class($put, $move) extends Filesystem
+    {
+        public function __construct(private ?Closure $failPut, private ?Closure $failMove) {}
+
+        public function put($path, $contents, $lock = false)
+        {
+            return $this->failPut !== null && ($this->failPut)($path) ? false : parent::put($path, $contents, $lock);
+        }
+
+        public function move($path, $target)
+        {
+            return $this->failMove !== null && ($this->failMove)($target) ? false : parent::move($path, $target);
+        }
+    };
+}
+
+it('changes nothing when a file cannot be written', function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+    $before = snapshotOf($project);
+
+    app()->instance(Filesystem::class, failingFilesystem(put: fn (string $path): bool => str_contains($path, '/.sidebar.blade.php.')));
+
+    $this->artisan('icons:migrate', toLucide($project))
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->expectsOutputToContain('sidebar.blade.php')
+        ->expectsOutputToContain('Nothing was changed.')
+        ->assertFailed();
+
+    expect(snapshotOf($project))->toBe($before)
+        ->and(config('icons.set'))->toBe('hero');
+});
+
+it('puts back what it changed when a file cannot be moved into place halfway', function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+    $before = snapshotOf($project);
+
+    // The lockfile is moved in after the icons and the views.
+    app()->instance(Filesystem::class, failingFilesystem(move: fn (string $target): bool => str_ends_with($target, '/.icons.lock.json')));
+
+    $this->artisan('icons:migrate', toLucide($project))
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->expectsOutputToContain('.icons.lock.json')
+        ->expectsOutputToContain('Nothing was changed.')
+        ->assertFailed();
+
+    expect(snapshotOf($project))->toBe($before)
+        ->and(config('icons.set'))->toBe('hero');
+});

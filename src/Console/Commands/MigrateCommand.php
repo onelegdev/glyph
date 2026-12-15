@@ -12,6 +12,7 @@ use Onelegdev\Icons\Console\Commands\Concerns\ScansProject;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Migration\Change;
+use Onelegdev\Icons\Migration\Changeset;
 use Onelegdev\Icons\Migration\Edit;
 use Onelegdev\Icons\Migration\IconFile;
 use Onelegdev\Icons\Migration\MigrationPlan;
@@ -133,9 +134,7 @@ class MigrateCommand extends Command
             return self::FAILURE;
         }
 
-        $this->apply($plan, $icons, $version, $commit, $rewritten, $target, $files);
-
-        return self::SUCCESS;
+        return $this->apply($plan, $icons, $version, $commit, $rewritten, $target, $files);
     }
 
     /**
@@ -216,39 +215,53 @@ class MigrateCommand extends Command
 
     /**
      * Write the icons, rewrite the names, remove what nothing uses, and make
-     * the target set the application's.
+     * the target set the application's, all of it or none of it.
      *
      * @param  array<string, array{contents: string, digest: string}>  $icons
      * @param  array<string, string>  $rewritten
      */
-    private function apply(MigrationPlan $plan, array $icons, ?string $version, ?string $commit, array $rewritten, Target $target, Filesystem $files): void
+    private function apply(MigrationPlan $plan, array $icons, ?string $version, ?string $commit, array $rewritten, Target $target, Filesystem $files): int
     {
         $lock = $this->readLockfile($files, $target);
+        $changes = new Changeset($files);
 
         foreach ($plan->generated() as $file) {
-            $path = $target->path($file->name);
-
-            $files->ensureDirectoryExists(dirname($path));
-            $files->put($path, $icons[$file->name]['contents']);
+            $changes->put($target->path($file->name), $icons[$file->name]['contents']);
 
             $lock->put($file->name, $plan->to, $version, $icons[$file->name]['digest'], $file->drawing, $commit);
         }
 
         foreach ($rewritten as $path => $contents) {
-            $files->put($path, $contents);
+            $changes->put($path, $contents);
         }
 
         foreach ($plan->removed() as $name) {
-            $files->delete($target->path($name));
+            $changes->delete($target->path($name));
 
             $lock->forget($name);
         }
 
         if ($plan->generated() !== [] || $plan->removed() !== []) {
-            $lock->save();
+            $contents = $lock->contents();
+
+            $contents === null ? $changes->delete($lock->path()) : $changes->put($lock->path(), $contents);
         }
 
-        $this->adopt($plan->to);
+        $config = $this->adopt($plan->to, $files);
+
+        if ($config !== null) {
+            $changes->put($this->laravel->configPath('icons.php'), $config);
+        }
+
+        try {
+            $changes->commit();
+        } catch (RuntimeException $e) {
+            $this->components->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        config(['icons.set' => $plan->to]);
 
         if ($this->callSilently('view:clear') !== self::SUCCESS) {
             $this->components->warn('The compiled views could not be cleared. Run `php artisan view:clear`, or what renders may still be the old icons.');
@@ -258,6 +271,8 @@ class MigrateCommand extends Command
         $this->components->info("Migrated to [{$plan->to}]. Review it with `git diff`.");
 
         $this->warnings($plan);
+
+        return self::SUCCESS;
     }
 
     /**
@@ -302,31 +317,28 @@ class MigrateCommand extends Command
     }
 
     /**
-     * Make the target set the application's, in its published config.
+     * The published config with the target set made the application's, or
+     * null where it is not to be written.
      */
-    private function adopt(string $to): void
+    private function adopt(string $to, Filesystem $files): ?string
     {
-        $was = config('icons.set');
-
-        config(['icons.set' => $to]);
-
         $path = $this->laravel->configPath('icons.php');
 
-        if (! is_file($path)) {
-            if ($was !== $to) {
+        if (! $files->isFile($path)) {
+            if (config('icons.set') !== $to) {
                 $this->components->warn("[icons.set] is still the package's default. Publish the config with `php artisan vendor:publish --tag=icons-config` and set it to [{$to}].");
             }
 
-            return;
+            return null;
         }
 
-        $contents = (string) file_get_contents($path);
+        $contents = $files->get($path);
 
         // Only a name that is safe to write between quotes in PHP.
         if (preg_match('/^[a-z0-9_-]+$/', $to) !== 1) {
             $this->components->warn("Set [icons.set] to [{$to}] in config/icons.php.");
 
-            return;
+            return null;
         }
 
         $updated = preg_replace('/([\'"]set[\'"]\s*=>\s*)([\'"])[a-z0-9_-]*\2/', '${1}\''.$to.'\'', $contents, 1, $count);
@@ -334,12 +346,10 @@ class MigrateCommand extends Command
         if (! is_string($updated) || $count !== 1) {
             $this->components->warn("Set [icons.set] to [{$to}] in config/icons.php. It is not a plain string there, so it was left as it is.");
 
-            return;
+            return null;
         }
 
-        if ($updated !== $contents) {
-            file_put_contents($path, $updated);
-        }
+        return $updated !== $contents ? $updated : null;
     }
 
     private function summary(MigrationPlan $plan): string

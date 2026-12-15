@@ -171,16 +171,31 @@ final class Lockfile
      */
     public function save(): void
     {
-        if ($this->icons === []) {
+        $contents = $this->contents();
+
+        if ($contents === null) {
             $this->files->delete($this->path);
 
             return;
         }
 
+        $this->files->ensureDirectoryExists(dirname($this->path));
+        $this->files->put($this->path, $contents);
+    }
+
+    /**
+     * What `save()` writes, or null where it would delete the lockfile since
+     * it records nothing.
+     */
+    public function contents(): ?string
+    {
+        if ($this->icons === []) {
+            return null;
+        }
+
         ksort($this->icons, SORT_STRING);
 
-        $this->files->ensureDirectoryExists(dirname($this->path));
-        $this->files->put($this->path, json_encode($this->icons, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+        return json_encode($this->icons, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
     }
 
     /**
