@@ -2,6 +2,11 @@
 
 ## [Unreleased](https://github.com/onelegdev/icons/compare/v0.1.0...main)
 
+### Changed
+
+- `icons:migrate` no longer accepts its plan on its own without a prompt (`-n`, CI): it changes nothing unless `--yes` (`-y`) is given.
+- `icons:migrate --force` is now `--allow-dirty`, so it is not mistaken for Laravel's `--force` that skips a confirmation. `--force` is no longer accepted.
+
 
 ## [v0.1.0](https://github.com/onelegdev/icons/releases/tag/v0.1.0) - 2026-12-14
 

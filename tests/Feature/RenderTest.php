@@ -100,7 +100,7 @@ it('draws the close button inside a Flux modal from the set the project migrated
 
     migratedToLucide($this->workspace(), $project);
 
-    $this->artisan('icons:migrate', ['--to' => 'lucide', '--path' => [$this->workspace().'/project/resources/views'], '--source' => fixture('sets/lucide-map'), '--force' => true])
+    $this->artisan('icons:migrate', ['--to' => 'lucide', '--path' => [$this->workspace().'/project/resources/views'], '--source' => fixture('sets/lucide-map'), '--allow-dirty' => true])
         ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
         ->assertSuccessful();
 
@@ -122,7 +122,7 @@ it('draws the close button inside a Flux modal from the set the project migrated
 it('renders every icon of the migrated starter kit in every variant Flux asks for', function () {
     $project = migratedToLucide($this->workspace(), fixture('projects/starter-kit'));
 
-    $this->artisan('icons:migrate', ['--to' => 'lucide', '--path' => [$project.'/resources/views'], '--source' => fixture('sets/lucide-map'), '--force' => true])
+    $this->artisan('icons:migrate', ['--to' => 'lucide', '--path' => [$project.'/resources/views'], '--source' => fixture('sets/lucide-map'), '--allow-dirty' => true])
         ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
         ->assertSuccessful();
 

@@ -108,7 +108,7 @@ php artisan icons:migrate --to=lucide
 
 The map says what each icon is called in each set, so `x-mark` becomes `x` and `cog` becomes `settings`. Where it does not say, but the target set draws an icon by the same name, that is a guess, which only `--accept-guesses` migrates. Where the target set has nothing for an icon, but Flux draws the same thing as a Heroicon, the name is rewritten to the Heroicon's, so it does not go on drawing the set the project is leaving. Any other name the target set has nothing for, an icon file that credits no set (somebody's own drawing), and a name an expression or array chooses are left as they are and reported, the last with the name to change it to by hand. Its icon is generated, so changing the name is all it takes.
 
-The plan is shown first, and nothing changes until you confirm it. The files it changes must be committed to git, so `git diff` shows the migration and `git checkout` undoes it; `--force` skips that check. Migrating back to Heroicons needs nothing fetched: Flux draws every Heroicon itself, and the files in its way are removed.
+The plan is shown first, and nothing changes until you confirm it. Without a prompt (`-n`, or in CI) it changes nothing unless `--yes` is given. The files it changes must be committed to git, so `git diff` shows the migration and `git checkout` undoes it; `--allow-dirty` skips that check. Migrating back to Heroicons needs nothing fetched: Flux draws every Heroicon itself, and the files in its way are removed.
 
 | Option | |
 | --- | --- |
@@ -121,7 +121,8 @@ The plan is shown first, and nothing changes until you confirm it. The files it 
 | `--source=` | A directory of the target set's SVGs to read instead of fetching it. |
 | `--ref=` | The version or ref of the target set to read instead of the one it pins. |
 | `--offline` | Read only what is cached, and fail rather than fetch. |
-| `--force` | Migrate even where the files it changes are not committed to git. |
+| `--allow-dirty` | Migrate even where the files it changes are not committed to git. |
+| `-y`, `--yes` | Migrate without asking. Needed where there is no prompt to answer. |
 
 What Flux draws as inline SVG, like the toast's status icons, is reported but cannot be migrated.
 

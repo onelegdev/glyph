@@ -80,7 +80,7 @@ Read before executing:
 ## Examples
 
 - "Use Lucide's `rocket` in the sidebar": `php artisan icons:add lucide.rocket`, then `<flux:navlist.item icon="rocket">`.
-- "Switch the app from Heroicons to Phosphor": commit, run `php artisan icons:migrate --to=phosphor --dry-run`, review it with the user, then run it without `--dry-run` and fix the dynamic references it lists.
+- "Switch the app from Heroicons to Phosphor": commit, run `php artisan icons:migrate --to=phosphor --dry-run`, review it with the user, then run it with `--yes` in place of `--dry-run` once they accept it, and fix the dynamic references it lists.
 - "Migrate our invoice icon too": add a row to `icons.map` in the published config, `'invoice' => ['hero' => 'document-text', 'lucide' => 'receipt', 'tabler' => 'receipt']`; `null` says a set has nothing for it.
 - What one set calls another's icon, in code: `Icons::map()->map('hero', 'x-mark', 'lucide')` returns `'x'`.
 
@@ -89,5 +89,6 @@ Read before executing:
 - do not hand-edit or hand-write files in `resources/views/flux/icon/`; regenerate with `icons:add --force` or `icons:status --update`
 - do not use `php artisan flux:icon` beside this package: its icons throw when Flux asks for `solid`
 - do not delete `.icons.lock.json`; scanning, migration and status read it to tell generated icons from hand-drawn ones
-- do not pass `--force` to `icons:migrate` to get past the git check without the user's consent
+- do not pass `--allow-dirty` to `icons:migrate` to get past the git check without the user's consent
+- do not pass `--yes` to `icons:migrate` before the user has seen and accepted the dry run's plan
 - do not expect a migration to change the icons Flux draws as inline SVG, like the toast's status icons; it reports them

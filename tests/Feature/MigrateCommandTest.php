@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Onelegdev\Icons\Facades\Icons;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -58,7 +59,7 @@ function toLucide(string $project, array $options = []): array
         '--to' => 'lucide',
         '--path' => [$project.'/resources/views'],
         '--source' => fixture('sets/lucide-map'),
-        '--force' => true,
+        '--allow-dirty' => true,
         ...$options,
     ];
 }
@@ -261,7 +262,7 @@ it('shows the plan, and changes nothing on a dry run', function () {
 it('leaves Flux its own icon where the target set draws nothing for it', function () {
     $project = copiedKit('starter-kit', $this->workspace());
 
-    $this->artisan('icons:migrate', ['--to' => 'phosphor', '--path' => [$project.'/resources/views'], '--dry-run' => true, '--force' => true])
+    $this->artisan('icons:migrate', ['--to' => 'phosphor', '--path' => [$project.'/resources/views'], '--dry-run' => true, '--allow-dirty' => true])
         ->expectsTable(['Icon', 'Used by', 'Set', 'Phosphor'], [
             ['check', 'flux', 'hero', 'check'],
             ['chevron-down', 'flux', 'hero', 'caret-down'],
@@ -298,7 +299,7 @@ it('removes the icon of the set it leaves where the target set has nothing for F
     $bootstrap = bootstrapDrawings($this->workspace());
 
     // Bootstrap draws no spinner, so Flux draws its own once Lucide's is gone.
-    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => $bootstrap, '--force' => true])
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => $bootstrap, '--allow-dirty' => true])
         ->expectsTable(['Icon', 'Used by', 'Set', 'Bootstrap'], [
             ['check', 'flux', 'lucide', 'check-lg'],
             ['chevron-down', 'flux', 'lucide', 'chevron-down'],
@@ -338,7 +339,7 @@ it("rewrites the project's names to the Heroicons Flux draws where the target se
 
     expect(view_of($project, 'pages/settings/two-factor-setup-modal.blade.php'))->toContain('<flux:icon.loader-circle/>');
 
-    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => bootstrapDrawings($this->workspace()), '--force' => true])
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => bootstrapDrawings($this->workspace()), '--allow-dirty' => true])
         ->expectsOutputToContain("loading (Flux's own)")
         ->expectsConfirmation('Migrate the project to [bootstrap]?', 'yes')
         ->expectsOutputToContain('[bootstrap] has nothing for loader-circle, so they were rewritten to the Heroicons Flux draws itself.')
@@ -365,7 +366,7 @@ it("draws Flux's spinner under the project's name with --shadow-only only where 
 
     // `loading` draws Lucide's spinner under Flux's name, which Flux draws
     // itself once that is gone.
-    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => bootstrapDrawings($this->workspace()), '--shadow-only' => true, '--force' => true])
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--source' => bootstrapDrawings($this->workspace()), '--shadow-only' => true, '--allow-dirty' => true])
         ->expectsConfirmation('Migrate the project to [bootstrap]?', 'yes')
         ->assertSuccessful();
 
@@ -379,7 +380,7 @@ it("keeps somebody's own spinner where the target set has nothing for Flux", fun
 
     file_put_contents(config('icons.path').'/loading.blade.php', '<svg data-flux-icon><circle r="4"/></svg>');
 
-    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--dry-run' => true, '--force' => true])
+    $this->artisan('icons:migrate', ['--to' => 'bootstrap', '--path' => [$project.'/resources/views'], '--dry-run' => true, '--allow-dirty' => true])
         ->expectsOutputToContain('Dry run: nothing was changed.')
         ->doesntExpectOutputToContain('Flux draws its own')
         ->assertSuccessful();
@@ -399,6 +400,32 @@ it('asks before it changes anything', function () {
     expect(view_of($project, 'nav.blade.php'))->toBe('<flux:icon.home />')
         ->and(glob(config('icons.path').'/*'))->toBe([]);
 });
+
+it('changes nothing without a prompt unless told to', function () {
+    $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
+
+    $this->artisan('icons:migrate', toLucide($project, ['--no-interaction' => true]))
+        ->expectsOutputToContain('Nothing was changed: pass --yes to migrate without a prompt.')
+        ->assertFailed();
+
+    expect(view_of($project, 'nav.blade.php'))->toBe('<flux:icon.home />')
+        ->and(glob(config('icons.path').'/*'))->toBe([]);
+});
+
+it('migrates without asking when given --yes', function (string $option) {
+    $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
+
+    $this->artisan('icons:migrate', toLucide($project, [$option => true, '--no-interaction' => true]))
+        ->assertSuccessful();
+
+    expect(view_of($project, 'nav.blade.php'))->toBe('<flux:icon.house />');
+})->with(['--yes', '-y']);
+
+it('no longer takes --force for --allow-dirty', function () {
+    $project = viewsProject($this->workspace(), ['nav.blade.php' => '<flux:icon.home />']);
+
+    $this->artisan('icons:migrate', ['--to' => 'lucide', '--path' => [$project.'/resources/views'], '--force' => true]);
+})->throws(InvalidOptionException::class, 'The "--force" option does not exist.');
 
 it('draws the Flux spinner from the target set, and keeps it spinning', function () {
     $project = viewsProject($this->workspace(), ['save.blade.php' => '<flux:icon.loading variant="mini" />']);
@@ -573,7 +600,7 @@ it('migrates back to Heroicons, which Flux draws itself', function () {
         ->assertSuccessful();
 
     // Nothing to fetch: Flux draws every Heroicon.
-    $this->artisan('icons:migrate', ['--to' => 'hero', '--path' => [$project.'/resources/views'], '--force' => true, '--offline' => true])
+    $this->artisan('icons:migrate', ['--to' => 'hero', '--path' => [$project.'/resources/views'], '--allow-dirty' => true, '--offline' => true])
         ->expectsConfirmation('Migrate the project to [hero]?', 'yes')
         ->expectsOutputToContain('Nothing uses book-open-text, chevrons-up-down, folder-git-2, layout-grid any more. They were not written by this package, so they were kept.')
         ->assertSuccessful();

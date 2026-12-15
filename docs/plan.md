@@ -210,7 +210,7 @@ Kolumnerna för Tabler, Phosphor, Bootstrap, Remix och Material fylldes i fas 5 
 | `icons:add {icons*} --set= --from= --ref= --offline --force` | Som `flux:icon`, för alla set. Utan argument öppnas en interaktiv sökning med Laravel Prompts `search()` mot manifestet. `lucide.bell` anger setet på namnet. |
 | `icons:sets` | Listar konfigurerade set, låst version och om de finns i cachen. |
 | `icons:scan {--path=*} {--json}` | Rapporterar varje ikon: namn, set, antal, filer, om mappning finns och om filen finns. `--json` är tänkt för CI. |
-| `icons:migrate --to= {--from=} {--dry-run} {--shadow-only} {--accept-guesses} {--path=*} {--source=} {--ref=} {--offline} {--force}` | Byter set i projektet (avsnitt 5). `--from` anger setet att flytta *från*, så katalogen med SVG:er heter `--source` här (`--from` i `icons:add`). |
+| `icons:migrate --to= {--from=} {--dry-run} {--shadow-only} {--accept-guesses} {--path=*} {--source=} {--ref=} {--offline} {--allow-dirty} {--y|yes}` | Byter set i projektet (avsnitt 5). `--from` anger setet att flytta *från*, så katalogen med SVG:er heter `--source` här (`--from` i `icons:add`). |
 | `icons:status {--set=} {--from=} {--ref=} {--offline} {--update}` | Visar ikoner vars ritning har ändrats, bytt namn eller försvunnit uppströms (port av `shape:icon:status`, fas 5). `--update` genererar om dem under samma filnamn. Det behövs för skuggade ikoner, som `icons:add` inte kan skriva. |
 
 ### Vad scannern hittar

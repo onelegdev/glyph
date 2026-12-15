@@ -38,7 +38,7 @@ use function Laravel\Prompts\confirm;
  * generated. The names Flux asks for are generated from the target set under
  * the names Flux asks for, since Flux reads the application's icons ahead of
  * its own. The plan is shown first, and nothing changes until it is accepted
- * in a project whose files are committed, so `git diff` shows the migration
+ * (or `--yes` given) in a project whose files are committed, so `git diff` shows the migration
  * and `git checkout` undoes it.
  */
 class MigrateCommand extends Command
@@ -56,7 +56,8 @@ class MigrateCommand extends Command
         {--dry-run : Show what would change, and change nothing}
         {--shadow-only : Rewrite no names, and draw the target set\'s icons under the names the project uses}
         {--accept-guesses : Migrate names the map does not know to the target set\'s icon by the same name}
-        {--force : Migrate even where the files it changes are not committed to git}';
+        {--allow-dirty : Migrate even where the files it changes are not committed to git}
+        {--y|yes : Migrate without asking, as a run without a prompt must}';
 
     protected $description = 'Move every icon in the project, and those Flux draws itself, to another set';
 
@@ -111,11 +112,19 @@ class MigrateCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! $this->option('force') && ! $this->committed($plan, $target)) {
+        if (! $this->option('allow-dirty') && ! $this->committed($plan, $target)) {
             return self::FAILURE;
         }
 
-        if (! confirm("Migrate the project to [{$to}]?", default: true)) {
+        // Without a prompt there is nobody to accept the plan, so it is only
+        // accepted when the command says so.
+        if (! $this->option('yes') && ! $this->input->isInteractive()) {
+            $this->components->error('Nothing was changed: pass --yes to migrate without a prompt.');
+
+            return self::FAILURE;
+        }
+
+        if (! $this->option('yes') && ! confirm("Migrate the project to [{$to}]?", default: false)) {
             $this->components->info('Nothing was changed.');
 
             return self::SUCCESS;
@@ -296,7 +305,7 @@ class MigrateCommand extends Command
         $process->run();
 
         if (! $process->isSuccessful()) {
-            $this->components->error('The files the migration changes are not in a git repository, or git could not be run, so there would be nothing to undo the migration with. Commit the project to git first, or pass --force.');
+            $this->components->error('The files the migration changes are not in a git repository, or git could not be run, so there would be nothing to undo the migration with. Commit the project to git first, or pass --allow-dirty.');
 
             return false;
         }
@@ -310,7 +319,7 @@ class MigrateCommand extends Command
             return true;
         }
 
-        $this->components->error('Files the migration changes have changes that are not committed. Commit or stash them first, so `git diff` shows the migration alone and `git checkout` undoes it, or pass --force.');
+        $this->components->error('Files the migration changes have changes that are not committed. Commit or stash them first, so `git diff` shows the migration alone and `git checkout` undoes it, or pass --allow-dirty.');
         $this->components->bulletList(array_map(fn (string $line): string => OutputFormatter::escape(substr($line, 3)), $changed));
 
         return false;
