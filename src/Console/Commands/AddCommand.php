@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
+use Onelegdev\Icons\Console\Commands\Concerns\ReadsOptions;
 use Onelegdev\Icons\IconName;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
@@ -32,6 +33,7 @@ use function Laravel\Prompts\spin;
 class AddCommand extends Command
 {
     use ReadsLockfile;
+    use ReadsOptions;
 
     protected $signature = 'icons:add
         {icons?* : The icons to add, as bell or lucide.bell}
@@ -318,15 +320,5 @@ class AddCommand extends Command
         if ($this->callSilently('view:clear') !== self::SUCCESS) {
             $this->components->warn('The compiled views could not be cleared. Run `php artisan view:clear`, or the icons just written may not be what renders.');
         }
-    }
-
-    /**
-     * An option's value, or null where it was not given.
-     */
-    private function text(string $option): ?string
-    {
-        $value = $this->option($option);
-
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }

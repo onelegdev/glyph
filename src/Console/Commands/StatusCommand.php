@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
+use Onelegdev\Icons\Console\Commands\Concerns\ReadsOptions;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\IconSet;
@@ -34,6 +35,7 @@ use RuntimeException;
 class StatusCommand extends Command
 {
     use ReadsLockfile;
+    use ReadsOptions;
 
     private const string UNCHANGED = 'unchanged';
 
@@ -347,15 +349,5 @@ class StatusCommand extends Command
         $drawing = isset($entry['name']) ? " ({$entry['name']})" : '';
 
         return "  {$icon}{$drawing} <fg=gray>".($entry['version'] ?? '').'</>';
-    }
-
-    /**
-     * An option's value, or null where it was not given.
-     */
-    private function text(string $option): ?string
-    {
-        $value = $this->option($option);
-
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }

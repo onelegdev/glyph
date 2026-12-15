@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
+use Onelegdev\Icons\Console\Commands\Concerns\ReadsOptions;
 use Onelegdev\Icons\Console\Commands\Concerns\ScansProject;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
@@ -44,6 +45,7 @@ use function Laravel\Prompts\confirm;
 class MigrateCommand extends Command
 {
     use ReadsLockfile;
+    use ReadsOptions;
     use ScansProject;
 
     protected $signature = 'icons:migrate
@@ -624,15 +626,5 @@ class MigrateCommand extends Command
         $dynamic = $change->dynamic();
 
         return $dynamic > 0 ? "{$change->uses()} ({$dynamic} dynamic)" : (string) $change->uses();
-    }
-
-    /**
-     * An option's value, or null where it was not given.
-     */
-    private function text(string $option): ?string
-    {
-        $value = $this->option($option);
-
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }
