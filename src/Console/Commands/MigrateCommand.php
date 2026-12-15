@@ -305,7 +305,9 @@ class MigrateCommand extends Command
         // through a link reads as the same path.
         $paths = array_map($this->relative(...), $paths);
 
-        $process = new Process(['git', 'status', '--porcelain', '--untracked-files=all', '--', ...$paths], $this->laravel->basePath());
+        // Ignored files count as not committed too: git has nothing to put
+        // them back from either.
+        $process = new Process(['git', 'status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--', ...$paths], $this->laravel->basePath());
         $process->run();
 
         if (! $process->isSuccessful()) {

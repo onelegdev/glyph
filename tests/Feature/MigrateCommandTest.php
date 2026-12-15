@@ -641,6 +641,23 @@ it('refuses to migrate files that are not committed to git', function () {
     expect(git($project, 'status', '--porcelain'))->toContain(' M resources/views/layouts/app/sidebar.blade.php');
 });
 
+it('refuses to migrate files that git ignores', function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+    $options = ['--to' => 'lucide', '--path' => ['resources/views'], '--source' => fixture('sets/lucide-map')];
+
+    app()->setBasePath($project);
+
+    file_put_contents($project.'/.gitignore', "resources/views/layouts/app/sidebar.blade.php\n");
+    git($project, 'init', '--quiet');
+    git($project, 'add', '.');
+    git($project, 'commit', '--quiet', '-m', 'Starter kit');
+
+    $this->artisan('icons:migrate', $options)
+        ->expectsOutputToContain('have changes that are not committed')
+        ->expectsOutputToContain('resources/views/layouts/app/sidebar.blade.php')
+        ->assertFailed();
+});
+
 it('stops before changing anything when the set has no drawing it needs', function () {
     $project = copiedKit('starter-kit', $this->workspace());
 
