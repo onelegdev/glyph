@@ -1,0 +1,296 @@
+# Plan: onelegdev/icons
+
+Två delar:
+
+1. **`icons:add`**: ladda ner ikoner från valfritt bibliotek (Heroicons, Lucide, Tabler, Phosphor, Bootstrap, Remix, Material) som Blade-komponenter som Flux kan använda. Det är `flux:icon` fast för alla set, med låst version.
+2. **`icons:scan` och `icons:migrate`**: hitta varje ikon i ett projekt och byt till det bibliotek man vill använda. Det gäller också ikonerna som Flux och Flux Pro ritar inuti sina egna komponenter.
+
+---
+
+## 1. Underlag
+
+### Hur `flux:icon` fungerar (livewire/flux, `src/Console/IconCommand.php`)
+
+- Kommandot hämtar en SVG i taget från `raw.githubusercontent.com/lucide-icons/lucide/main/icons/{namn}.svg` och skriver den till `resources/views/flux/icon/{namn}.blade.php`.
+- Det finns bara en källa (Lucide `main`). Versionen låses inte, inga alias läses och ingen lockfil skrivs.
+- Varianterna `outline`, `mini` och `micro` blir `size-6`, `size-5` och `size-4` med stroke 2, 2.25 och 2.5. **`solid` kastar ett exception.**
+
+### Fakta om Flux som planen bygger på
+
+- `FluxServiceProvider` (rad 41–46 i v2.22) registrerar appens `resources/views/flux` **före** paketets egna stubs. En fil i appens `resources/views/flux/icon/x-mark.blade.php` ersätter därför Flux `x-mark` överallt, även inuti Flux egna komponenter. Del 2 bygger på det.
+- Flux free levererar alla 316 Heroicons och en egen `loading`-spinner.
+- Flux och Flux Pro anropar sina ikoner internt med `micro` (64 ställen), `mini` (38), `outline` och på några ställen `solid` (via `iconVariant`). **En genererad ikon får aldrig kasta på `solid`.** Flux egen Lucide-stub gör det, så en app som kör `flux:icon` och skuggar en intern ikon kan krascha.
+- En del Flux-ikoner är inline-SVG och kan inte bytas via ikonfiler: statusikonerna i toast, sidebar collapse, verktygsfältet i editorn (Pro) och pilarna i calendar och date-picker (Pro). De går bara att rapportera.
+
+### Shape har redan motorn (onelegdev/shape)
+
+| Del | Vad den gör |
+| --- | --- |
+| `IconSet` | ett set i config, med en mönstermatris stil × storlek (`24/solid/{name}.svg` osv.), sparse fallback och `flatten` |
+| `Icons/IconSource` + `DirectorySource`, `GitHubSource`, `NpmSource` (`ArchiveSource`) | hämtar, cachar, kontrollerar integritet och storleksgräns, packar upp via `PharData` |
+| `Icons/Component` | renderar en Blade-komponent från ett antal ritningar, med licensheader och revision |
+| `ResolvesIconSets`, `GeneratesIcons` | lockfil, digest, destination, `--from`, `--ref`, `--offline`, `--force` |
+| `shape:icon`, `:all`, `:replace`, `:status` | samma flöde som vi vill ha |
+| `config/shape.php` → `icon_sets` | 7 set konfigurerade, med slot-mappning för 14 roller |
+
+### Starter kits (laravel/livewire-starter-kit, grenarna main, teams, workos och workos-teams)
+
+- Kittet använder omkring 30 Heroicons via `<flux:icon.x>`, `<flux:icon name="x">`, `icon="x"` och `icon:trailing="x"`.
+- Kittet levererar själv fyra **Lucide**-ikoner i `resources/views/flux/icon/`: `book-open-text`, `chevrons-up-down`, `folder-git-2` och `layout-grid`. Ett nytt projekt blandar alltså redan två set.
+- React- och Svelte-kitten är samma app ritad i Lucide (`LoaderCircle`, `EyeOff`, `KeyRound`, `LogOut` …). De fungerar som Laravels egen facit för hur kittets Heroicons motsvaras i Lucide.
+
+### Lucide byter namn
+
+Exempel på `main` i dag (senaste release är 1.91.0, 2026-12-12):
+
+- `triangle-alert` är nu `triangle-exclamation-point`.
+- `trash-2` är ett utfasat alias för `trash`.
+- `fingerprint` finns inte längre som fil.
+
+De gamla namnen ligger kvar som `aliases` i `icons/{namn}.json`. Därför måste vi **låsa version och läsa alias**. Annars slutar en mappning att fungera tyst.
+
+---
+
+## 2. Arkitektur
+
+```
+src/
+  IconsServiceProvider.php
+  Icons.php                      Facade-rot: map(), resolve(), sets()
+  Sets/
+    IconSet.php                  portad från Shape
+    SetRepository.php            läser config('icons.sets')
+    Manifest.php                 namn + alias per set och version
+  Sources/
+    IconSource.php               portade från Shape
+    DirectorySource.php
+    ArchiveSource.php
+    GitHubSource.php
+    NpmSource.php
+  Targets/
+    Target.php                   interface: path(), render(), lockPath()
+    FluxTarget.php               resources/views/flux/icon, Flux-kontraktet
+  Mapping/
+    IconMap.php                  koncept ↔ namn per set, omvänt index, overrides
+  Scanning/
+    Scanner.php                  hittar referenser i Blade och PHP
+    Reference.php                fil, offset, rad, mönster, namn, set, dynamisk?
+    Classifier.php               vilket set ett namn kommer ifrån
+  Migration/
+    MigrationPlan.php            referens → målnamn, gissningar, omappade
+    Rewriter.php                 offset-baserade ändringar per fil
+  Console/Commands/
+    AddCommand.php               icons:add
+    SetsCommand.php              icons:sets
+    ScanCommand.php              icons:scan
+    MigrateCommand.php           icons:migrate
+    StatusCommand.php            icons:status (fas 5)
+config/icons.php                 set, target, sökvägar, map-overrides
+resources/maps/core.php          mappningen (se avsnitt 3)
+resources/manifests/{set}.json   alla namn + alias för låst version (genereras)
+```
+
+Skelettets placeholders tas bort: migreringen, routes, placeholder-vyn, lang, public och `icons:placeholder`. Paketet har ingen databas och inga routes.
+
+### Genererad komponent (Flux-kontraktet)
+
+```blade
+@blaze(fold: true)
+
+{{-- Lucide (https://lucide.dev), ISC. lucide-static@1.91.0. Generated by onelegdev/icons; don't hand-edit. --}}
+
+@props(['variant' => 'outline'])
+
+@php
+$classes = Flux::classes('shrink-0')->add(match ($variant) {
+    'outline', 'solid' => '[:where(&)]:size-6',
+    'mini' => '[:where(&)]:size-5',
+    'micro' => '[:where(&)]:size-4',
+});
+$strokeWidth = match ($variant) { 'mini' => 2.25, 'micro' => 2.5, default => 2 };
+@endphp
+
+<svg {{ $attributes->class($classes) }} data-flux-icon data-slot="icon" aria-hidden="true" … >…</svg>
+```
+
+- **Set med flera storlekar** (Heroicons) får en egen ritning per variant: `outline` → 24/outline, `solid` → 24/solid, `mini` → 20/solid, `micro` → 16/solid. Shapes matris löser det redan.
+- **Set med en stil** (Lucide) styrs av stroke-bredden. `solid` faller tillbaka på setets fyllda stil om den finns (Tabler `filled`, Phosphor `fill` …) och annars på outline. Den kastar aldrig.
+- **Per-koncept-klass** från mappningen, till exempel `animate-spin` på `loading`.
+- **Lockfil** `resources/views/flux/icon/.icons.lock.json`: namn → set, version och digest. Den gör det möjligt för scanner och `icons:status` att veta vad vi själva har skrivit.
+
+---
+
+## 3. Mappningsfilen
+
+### Format
+
+Tabellen är nycklad på **koncept**, inte på Heroicons-namn. Starter kittet använder Lucide-namn (`chevrons-up-down`, `layout-grid`) som också måste kunna slås upp.
+
+```php
+// resources/maps/core.php
+return [
+    'close' => [
+        'used_by' => ['flux', 'flux-pro', 'starter-kit'],
+        'hero' => 'x-mark',
+        'lucide' => 'x',
+        'tabler' => 'x',
+        'phosphor' => 'x',
+        'bootstrap' => 'x-lg',
+        'remix' => 'close',
+        'material' => 'close',
+    ],
+    'loading' => [
+        'used_by' => ['flux', 'flux-pro', 'starter-kit'],
+        'class' => 'animate-spin',
+        'hero' => 'loading',          // Flux egen spinner, ingen Heroicon
+        'lucide' => 'loader-circle',
+        // …
+    ],
+];
+```
+
+- **Uppslag:** (från-set, namn) normaliseras via manifestets alias, sedan koncept och sedan (till-set, namn). Ett omvänt index byggs en gång.
+- **Overrides:** appen kan lägga till eller ändra rader i `config('icons.map')`.
+- **`null`** betyder "setet har inget". Raden rapporteras då som en lucka i stället för att gissas.
+- **Omappade namn:** om samma namn finns i målsetet blir det en *gissning*. Gissningar visas separat och kräver `--accept-guesses`.
+- **Flux Pro:** filen innehåller bara ikon*namn* (fakta om vilka namn Flux Pro anropar), ingen kod från Pro.
+
+### Innehåll i v0.1: 46 koncept
+
+F = används internt i Flux, P = internt i Flux Pro, K = starter kittet.
+
+| Heroicons | Lucide | | Heroicons | Lucide | |
+| --- | --- | --- | --- | --- | --- |
+| check | check | F P K | arrow-path | refresh-cw | K |
+| chevron-down | chevron-down | F P K | arrow-right-start-on-rectangle | log-out | K |
+| chevron-left | chevron-left | F P | bars-2 | menu | K |
+| chevron-right | chevron-right | F P K | cog | settings | K |
+| chevron-up | chevron-up | F | computer-desktop | monitor | K |
+| chevron-up-down | chevrons-up-down | P K | document-duplicate | copy | K |
+| clipboard-document | clipboard | F P | envelope | mail | K |
+| clipboard-document-check | clipboard-check | F P | finger-print | fingerprint¹ | K |
+| exclamation-triangle | triangle-alert¹ | F | home | house | K |
+| eye | eye | F K | information-circle | info | K |
+| eye-slash | eye-off | F K | key | key-round | K |
+| globe-alt | globe | F P | lock-closed | lock-keyhole | K |
+| loading | loader-circle | F P K | moon | moon | K |
+| magnifying-glass | search | F P K | qr-code | qr-code² | K |
+| minus | minus | F P | sun | sun | K |
+| slash | slash | F | trash | trash¹ | K |
+| user | user | F | user-plus | user-plus | K |
+| x-mark | x | F P K | users | users | K |
+| calendar | calendar | P | x-circle | circle-x | K |
+| clock | clock | P | book-open | book-open-text | K (Lucide i kittet) |
+| cloud-arrow-up | cloud-upload | P | folder | folder-git-2 | K (Lucide i kittet) |
+| document | file | P | squares-2x2 | layout-grid | K (Lucide i kittet) |
+| eye-dropper | pipette | P | | | |
+| plus | plus | P K | | | |
+
+¹ Har bytt namn på Lucide `main`. Raden skrivs med namnet i den låsta versionen, och gamla namn löses via alias.
+² Stäm av raderna markerade K mot React- och Svelte-kitten fil för fil. 2FA-vyn använder till exempel `scan-line` där Livewire-kittet har `qr-code`.
+
+Kolumnerna för Tabler, Phosphor, Bootstrap, Remix och Material fylls i fas 5. 13 av koncepten har Shape redan valt för alla sju set (`icon_sets.*.slots`), och de valen återanvänds.
+
+### Validering
+
+- `resources/manifests/{set}.json` genereras av ett composer-script (`composer manifests`) för den låsta versionen av varje set: alla filnamn plus alias.
+- Ett test kontrollerar att varje cell i mappningen finns i sitt sets manifest. Ett namnbyte uppströms blir då ett rött test i stället för en tyst lucka.
+
+---
+
+## 4. Kommandon
+
+| Kommando | Vad det gör |
+| --- | --- |
+| `icons:add {icons*} --set= --from= --ref= --offline --force` | Som `flux:icon`, för alla set. Utan argument öppnas en interaktiv sökning med Laravel Prompts `search()` mot manifestet. `lucide.bell` anger setet på namnet. |
+| `icons:sets` | Listar konfigurerade set, låst version och om de finns i cachen. |
+| `icons:scan {--path=*} {--json}` | Rapporterar varje ikon: namn, set, antal, filer, om mappning finns och om filen finns. `--json` är tänkt för CI. |
+| `icons:migrate --to= {--from=} {--dry-run} {--shadow-only} {--accept-guesses} {--path=*}` | Byter set i projektet (avsnitt 5). |
+| `icons:status` | Visar ikoner vars ritning har ändrats uppströms (port av `shape:icon:status`, fas 5). |
+
+### Vad scannern hittar
+
+Scannern läser källfilen, inte kompilerad Blade. Varje träff sparas med offset, så att omskrivningen kan göras exakt och baklänges per fil.
+
+| Mönster | Exempel | Åtgärd |
+| --- | --- | --- |
+| `<flux:icon.NAMN` | `<flux:icon.x-mark />` | skrivs om |
+| `<flux:icon name="NAMN"` / `icon="NAMN"` | `<flux:icon name="users" />` | skrivs om |
+| `icon`, `icon:trailing`, `icon:leading`, `icon-trailing` på `<flux:*>` | `<flux:button icon="plus">` | skrivs om |
+| `:icon="'NAMN'"` (strängliteral) | | skrivs om |
+| `:icon="$x"`, `'icon' => 'home'` i PHP | navigationsarrayer | rapporteras som heuristik, skrivs inte om |
+| Flux interna anrop | `x-mark` i modal, `chevron-down` i select | skuggas (avsnitt 5) |
+| Inline-SVG i Flux | toast, editor | rapporteras som "går inte att byta" |
+| Filer i `resources/views/flux/icon/` | kittets 4 Lucide-ikoner | klassas via lockfil, `Credit: Lucide`-header eller manifest |
+
+Så avgör `Classifier` vilket set ett namn tillhör:
+
+1. Lockfilen.
+2. Headern i en befintlig ikonfil.
+3. Flux egen Heroicons-lista.
+4. Manifesten.
+5. Om inget av det ger svar räknas ikonen som `custom` och lämnas orörd.
+
+---
+
+## 5. Migreringsflödet (`icons:migrate --to=lucide`)
+
+1. **Scanna** och klassa varje referens.
+2. **Mappa** varje namn till målsetet. Resultatet delas upp i *mappade*, *gissningar* och *saknas*.
+3. **Visa planen:** en tabell med gammalt namn, nytt namn och antal ställen, plus ändringar per fil. `--dry-run` slutar här. Annars ställs en fråga med `confirm()`.
+4. **Kontrollera git:** arbetskatalogen ska vara ren (eller `--force`), så att `git diff` och `git checkout` fungerar som ångra.
+5. **Generera** målikonerna med samma motor som `icons:add`.
+6. **Skugga Flux interna namn:** för varje F- och P-koncept skrivs målritningen under *Heroicons-namnet* (`x-mark.blade.php` innehåller då Lucides `x`). Det är det enda sättet att nå ikonerna inuti Flux-komponenterna utan att publicera dem.
+7. **Skriv om** appens egna anrop till målnamnen (`<flux:icon.x-mark>` blir `<flux:icon.x>`). `--shadow-only` hoppar över det här steget och skuggar i stället allt. Då ändras inga mallar, men namnen i koden stämmer inte längre med vad som ritas.
+8. **Städa:** ta bort ikonfiler från det gamla setet som vi själva har genererat (enligt lockfilen) och som inte längre används. Kör `view:clear` och sätt `icons.set` i config.
+
+---
+
+## 6. Testning
+
+- **Inget nätverk i testerna.**
+  - Små fixture-set i `tests/Fixtures/sets/{hero,lucide,tabler}` används via `--from`.
+  - `Http::fake()` används för GitHub- och npm-källorna (tarball, integritet, fel).
+- **Golden-tester:** fixture-projekt med vyer kopierade från livewire-starter-kit (MIT).
+  - `icons:scan` ska ge en förväntad rapport.
+  - `icons:migrate --to=lucide` ska ge en förväntad diff och förväntade ikonfiler.
+- **Render-tester:** `livewire/flux` som require-dev. Testerna kontrollerar att en skuggad `x-mark` faktiskt ritas inuti `<flux:modal>`, och att `variant="solid"` inte kastar.
+- **Mappningstester:** varje cell finns i manifestet, inga dubbletter per set, och varje F/P/K-namn täcks.
+- **Övrigt:** arch-tester och 100 % type coverage enligt skelettets regler.
+
+## 7. Beroenden
+
+- **require:** `illuminate/console`, `illuminate/filesystem`, `illuminate/http`, `illuminate/support`, `laravel/prompts`, `ext-zlib`.
+  - `PharData` används för tar.gz, precis som i Shape.
+- **suggest:** `livewire/flux`.
+- **require-dev:** `livewire/flux`, för render-testerna.
+
+---
+
+## 8. Faser
+
+| Fas | Innehåll | Klar när |
+| --- | --- | --- |
+| **0. Städa skelettet** | Ta bort placeholders, sätt config-strukturen, lägg till beroenden, skriv composer-beskrivningen | `composer test` är grönt utan placeholders |
+| **1. Motor + `icons:add`** | Porta `IconSet`, sources, cache, lock och `Component` från Shape. Bygg `FluxTarget`, `icons:add`, `icons:sets` och sökning med Prompts. Heroicons och Lucide först, sedan de fem andra seten via config | `icons:add lucide.bell` ger en Flux-ikon med låst version som klarar alla fyra varianterna |
+| **2. Manifest + mappning v0.1** | `composer manifests`, alias-normalisering och `resources/maps/core.php` med 46 koncept (hero ↔ lucide), avstämda mot React- och Svelte-kitten | Valideringstestet är grönt |
+| **3. `icons:scan`** | `Scanner`, `Classifier`, tabell- och JSON-rapport | Golden-testet mot starter kittet går igenom |
+| **4. `icons:migrate`** | `MigrationPlan`, skuggning, `Rewriter`, dry-run, git-kontroll, städning | Starter kittet migrerat till Lucide renderar utan Heroicons kvar, utom inline-SVG:erna |
+| **5. Bredd + release** | Mappningskolumner för de fem andra seten, `icons:status`, README, Boost-skill (`package-generate-skill`), release (`package-release`) | v0.1.0 |
+
+**Utanför v0.1:**
+
+- Blade Icons-syntax (`<x-heroicon-o-*>`, `@svg(...)`).
+- React-, Vue- och Svelte-projekt (`lucide-react` …).
+- Full Heroicons → Lucide-mappning för alla 316.
+- Att Shape börjar bero på `onelegdev/icons` i stället för sin egen kopia av motorn.
+
+---
+
+## 9. Beslut som behöver tas (med min rekommendation)
+
+1. **Porta Shapes motor hit, och låt Shape bero på det här paketet senare?** Ja. Annars finns två kopior av samma källkod, cache och lockfil som glider isär.
+2. **Skriva om anrop, eller bara skugga?** Båda: skriv om appens egna anrop och skugga Flux interna. `--shadow-only` finns för den som inte vill röra mallarna.
+3. **Bara Flux som target i v0.1?** Ja. Med `Target`-interfacet kan `blade` (`<x-icon.bell>`) och `shape` läggas till utan att motorn behöver ändras.
+4. **Mappningens kolumner i v0.1:** hero och lucide. Övriga set i fas 5.
+5. **Plats för den här planen:** `docs/` exporteras i dag med paketet. Lägg till `/docs export-ignore` eller flytta filen när planen är genomförd.

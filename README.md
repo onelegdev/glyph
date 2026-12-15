@@ -10,7 +10,10 @@
     <a href="https://packagist.org/packages/onelegdev/icons"><img src="https://img.shields.io/packagist/dt/onelegdev/icons.svg?style=flat-square" alt="Total Downloads"></a>
 </p>
 
--
+Generate [Flux](https://fluxui.dev) icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.
+
+> [!NOTE]
+> Icons is in early development. The commands are not available yet.
 
 ## Installation
 
@@ -20,43 +23,10 @@ You can install the package via Composer:
 composer require onelegdev/icons
 ```
 
-You may publish all of the package's resources at once:
-
-```bash
-php artisan vendor:publish --tag="icons"
-```
-
-Or, you may publish each resource individually:
-
 ### Publishing the Configuration File
 
 ```bash
 php artisan vendor:publish --tag="icons-config"
-```
-
-### Publishing and Running the Migrations
-
-```bash
-php artisan vendor:publish --tag="icons-migrations"
-php artisan migrate
-```
-
-### Publishing the Views
-
-```bash
-php artisan vendor:publish --tag="icons-views"
-```
-
-### Publishing the Translations
-
-```bash
-php artisan vendor:publish --tag="icons-lang"
-```
-
-### Publishing the Public Assets
-
-```bash
-php artisan vendor:publish --tag="icons-assets"
 ```
 
 ## Usage
