@@ -350,7 +350,7 @@ class MigrateCommand extends Command
         $contents = $files->get($path);
 
         // Only a name that is safe to write between quotes in PHP.
-        if (preg_match('/^[a-z0-9_-]+$/', $to) !== 1) {
+        if (! SetRepository::isName($to)) {
             $this->components->warn("Set [icons.set] to [{$to}] in config/icons.php.");
 
             return null;

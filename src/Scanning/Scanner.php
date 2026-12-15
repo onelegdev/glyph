@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Onelegdev\Icons\Scanning;
 
 use Illuminate\Filesystem\Filesystem;
+use Onelegdev\Icons\IconName;
 
 /**
  * Finds every place a project names an icon.
@@ -16,11 +17,6 @@ use Illuminate\Filesystem\Filesystem;
  */
 final readonly class Scanner
 {
-    /**
-     * An icon name, the way every supported set spells one.
-     */
-    private const string NAME = '/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/';
-
     /**
      * Directories at the top of a scanned one that hold no views or code of
      * the project's own, compiled views included. Only at the top:
@@ -34,7 +30,7 @@ final readonly class Scanner
      */
     private const string TAG = '/<(?:flux:|x-flux::)([\w\-:.]+)/';
 
-    private const string CLOSING_TAG = '#</(?:flux:|x-flux::)icon\.([a-z0-9]+(?:[-_][a-z0-9]+)*)\s*>#';
+    private const string CLOSING_TAG = '#</(?:flux:|x-flux::)icon\.('.IconName::WORDS.')\s*>#';
 
     /**
      * One attribute of a component tag, from where the one before it ended.
@@ -160,7 +156,7 @@ final readonly class Scanner
         if (str_starts_with($component, 'icon.')) {
             $name = substr($component, 5);
 
-            return preg_match(self::NAME, $name) === 1
+            return IconName::isValid($name)
                 ? [$this->reference($source, $file, $at + 5, Pattern::Component, $name)]
                 : [];
         }
@@ -220,7 +216,7 @@ final readonly class Scanner
             return $this->expression($source, $file, $value, $at);
         }
 
-        return preg_match(self::NAME, $value) === 1
+        return IconName::isValid($value)
             ? [$this->reference($source, $file, $at, Pattern::Attribute, $value)]
             : [];
     }
@@ -242,7 +238,7 @@ final readonly class Scanner
 
         $lead = strlen($expression) - strlen(ltrim($expression));
 
-        if (preg_match('/^([\'"])([a-z0-9]+(?:[-_][a-z0-9]+)*)\1$/', $trimmed, $literal) === 1) {
+        if (preg_match('/^([\'"])('.IconName::WORDS.')\1$/', $trimmed, $literal) === 1) {
             return [$this->reference($source, $file, $at + $lead + 1, Pattern::Literal, $literal[2])];
         }
 
@@ -269,7 +265,7 @@ final readonly class Scanner
         foreach ($strings as [[$literal, $offset]]) {
             $name = substr($literal, 1, -1);
 
-            if (preg_match(self::NAME, $name) !== 1) {
+            if (! IconName::isValid($name)) {
                 continue;
             }
 
@@ -329,7 +325,7 @@ final readonly class Scanner
 
             $name = substr($name, 0, -strlen('.blade.php'));
 
-            if (preg_match(self::NAME, $name) === 1) {
+            if (IconName::isValid($name)) {
                 $references[] = new Reference($icons.'/'.$file->getFilename(), 0, 1, Pattern::File, $name);
             }
         }

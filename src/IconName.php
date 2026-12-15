@@ -13,7 +13,13 @@ namespace Onelegdev\Icons;
  */
 final class IconName
 {
-    public const string PATTERN = '/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/';
+    /**
+     * The name without anchors or delimiters, for a pattern that finds one
+     * inside other text.
+     */
+    public const string WORDS = '[a-z0-9]+(?:[-_][a-z0-9]+)*';
+
+    public const string PATTERN = '/^'.self::WORDS.'$/';
 
     public static function isValid(string $name): bool
     {

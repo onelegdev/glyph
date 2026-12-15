@@ -6,6 +6,7 @@ namespace Onelegdev\Icons\Scanning;
 
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
+use Onelegdev\Icons\IconName;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Sets\Manifest;
 use Onelegdev\Icons\Sets\SetRepository;
@@ -31,8 +32,6 @@ final class Classifier
      * The set Flux draws its own icons from.
      */
     public const string FLUX_SET = 'hero';
-
-    private const string NAME = '/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/';
 
     private ?Lockfile $lock = null;
 
@@ -133,7 +132,7 @@ final class Classifier
 
     private function lookup(string $name): string
     {
-        if (preg_match(self::NAME, $name) !== 1) {
+        if (! IconName::isValid($name)) {
             return self::CUSTOM;
         }
 
@@ -158,7 +157,7 @@ final class Classifier
 
     private function hasFile(string $name): bool
     {
-        return preg_match(self::NAME, $name) === 1 && $this->files->isFile($this->target->path($name));
+        return IconName::isValid($name) && $this->files->isFile($this->target->path($name));
     }
 
     /**

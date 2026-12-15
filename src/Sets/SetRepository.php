@@ -23,7 +23,7 @@ final class SetRepository
     /**
      * A set name that can be a file name: the package's own sets all are.
      */
-    private const string FILE_NAME = '/^[a-z0-9][a-z0-9_-]*$/';
+    private const string NAME = '/^[a-z0-9][a-z0-9_-]*$/';
 
     /**
      * Each manifest read so far, null where the package ships none.
@@ -35,6 +35,14 @@ final class SetRepository
     public function __construct(
         private readonly Filesystem $files,
     ) {}
+
+    /**
+     * Whether a set name is safe as a file name and between quotes in PHP.
+     */
+    public static function isName(string $name): bool
+    {
+        return preg_match(self::NAME, $name) === 1;
+    }
 
     /**
      * Every configured set, keyed by name.
@@ -145,7 +153,7 @@ final class SetRepository
      */
     public function manifest(string $name): ?Manifest
     {
-        if (preg_match(self::FILE_NAME, $name) !== 1) {
+        if (! self::isName($name)) {
             return null;
         }
 
@@ -198,7 +206,7 @@ final class SetRepository
     public function manifestPath(string $name): string
     {
         // A set's name comes from config, but it is a file name here.
-        if (preg_match(self::FILE_NAME, $name) !== 1) {
+        if (! self::isName($name)) {
             throw new InvalidArgumentException("[{$name}] cannot name a manifest. A set is named in lower-case letters, digits, hyphens and underscores.");
         }
 
