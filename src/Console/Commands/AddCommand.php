@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
+use Onelegdev\Icons\IconName;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\IconSet;
@@ -31,12 +32,6 @@ use function Laravel\Prompts\spin;
 class AddCommand extends Command
 {
     use ReadsLockfile;
-
-    /**
-     * An icon name: lower-case words joined by hyphens or underscores, which is
-     * how every supported set spells its files. Nothing else can reach a path.
-     */
-    private const string NAME = '/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/';
 
     protected $signature = 'icons:add
         {icons?* : The icons to add, as bell or lucide.bell}
@@ -116,7 +111,7 @@ class AddCommand extends Command
                 [$set, $name] = [$fallback ??= $this->fallback($sets), $icon];
             }
 
-            if (preg_match(self::NAME, $name) !== 1) {
+            if (! IconName::isValid($name)) {
                 throw new InvalidArgumentException("[{$icon}] is not an icon name. Spell it like bell, or lucide.bell to name the set.");
             }
 
@@ -192,7 +187,12 @@ class AddCommand extends Command
             // archive rather than a file at a time.
             $source = $sets->source($set, $this->text('from'), $this->text('ref'), (bool) $this->option('offline'), whole: true);
 
-            $names = spin(fn (): array => $set->names($source), "Reading the [{$set->name}] icons...");
+            // The names come from file names in the source, not from the user,
+            // so they pass the same check as a name typed on the command line.
+            $names = array_values(array_filter(
+                spin(fn (): array => $set->names($source), "Reading the [{$set->name}] icons..."),
+                IconName::isValid(...),
+            ));
 
             $this->guardRelease($lock, $set, $source);
         } catch (InvalidArgumentException|RuntimeException $e) {

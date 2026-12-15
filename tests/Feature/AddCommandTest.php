@@ -278,6 +278,23 @@ it('searches the set when no icon is named', function () {
     expect(array_keys(lockfile()))->toBe(['check', 'x-mark']);
 });
 
+it('offers only the files in a set that make valid icon names', function () {
+    $from = $this->workspace().'/drawn';
+
+    mkdir($from, 0777, true);
+    file_put_contents($from.'/bell.svg', '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>');
+    file_put_contents($from.'/Bad Name.svg', '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>');
+
+    config(['icons.sets.drawn' => ['styles' => ['outline' => [24 => '{name}.svg']]]]);
+
+    $this->artisan('icons:add', ['--set' => 'drawn', '--from' => $from])
+        ->expectsSearch('Which drawn icon?', search: '', answers: ['bell'], answer: 'bell')
+        ->expectsConfirmation('Add another icon?', 'no')
+        ->assertSuccessful();
+
+    expect(array_keys(lockfile()))->toBe(['bell']);
+});
+
 it('clears compiled views after writing, so the new icons are what renders', function () {
     $compiled = config('view.compiled');
 
