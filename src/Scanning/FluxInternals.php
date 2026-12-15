@@ -18,6 +18,11 @@ final class FluxInternals
 {
     /**
      * Where Flux and Flux Pro draw icons inline, and what those icons are.
+     *
+     * Written against livewire/flux 2.22 and the Flux Pro release that goes
+     * with it. The `flux` entries are checked against the installed Flux by
+     * FluxInternalsTest; Flux Pro is not a dev dependency, so its entries need
+     * checking by hand when Flux Pro changes.
      */
     public const array INLINE = [
         'flux' => [
