@@ -7,6 +7,7 @@ namespace Onelegdev\Icons\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
+use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
 use Onelegdev\Icons\Console\Commands\Concerns\ScansProject;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
@@ -41,6 +42,7 @@ use function Laravel\Prompts\confirm;
  */
 class MigrateCommand extends Command
 {
+    use ReadsLockfile;
     use ScansProject;
 
     protected $signature = 'icons:migrate
@@ -218,7 +220,7 @@ class MigrateCommand extends Command
      */
     private function apply(MigrationPlan $plan, array $icons, ?string $version, array $rewritten, Target $target, Filesystem $files): void
     {
-        $lock = Lockfile::read($files, $target->lockPath());
+        $lock = $this->readLockfile($files, $target);
 
         foreach ($plan->generated() as $file) {
             $path = $target->path($file->name);

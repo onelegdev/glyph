@@ -277,3 +277,23 @@ it('refuses a set that is not configured', function () {
         ->expectsOutputToContain('--set names [nope], which is not configured in [icons.sets].')
         ->assertFailed();
 });
+
+it('passes over lockfile entries whose names are not icon names', function () {
+    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+
+    $view = dirname($this->icons, 2).'/welcome.blade.php';
+    file_put_contents($view, '<h1>Welcome</h1>');
+
+    $lock = recorded();
+    $lock['../../welcome'] = ['set' => 'lucide', 'name' => 'bell', 'digest' => 'tampered'];
+    $lock['x'] = ['set' => 'lucide', 'name' => '../bell', 'digest' => 'tampered'];
+    file_put_contents($this->icons.'/.icons.lock.json', json_encode($lock));
+
+    $this->artisan('icons:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide'), '--update' => true])
+        ->expectsOutputToContain('has entries that were ignored, since they are not whole or not named like an icon: [../../welcome], [x].')
+        ->doesntExpectOutputToContain('welcome  ')
+        ->assertSuccessful();
+
+    expect(file_get_contents($view))->toBe('<h1>Welcome</h1>')
+        ->and(file_exists($this->icons.'/x.blade.php'))->toBeFalse();
+});

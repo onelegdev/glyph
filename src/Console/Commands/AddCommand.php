@@ -7,6 +7,7 @@ namespace Onelegdev\Icons\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
+use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\IconSet;
@@ -29,6 +30,8 @@ use function Laravel\Prompts\spin;
  */
 class AddCommand extends Command
 {
+    use ReadsLockfile;
+
     /**
      * An icon name: lower-case words joined by hyphens or underscores, which is
      * how every supported set spells its files. Nothing else can reach a path.
@@ -71,7 +74,7 @@ class AddCommand extends Command
             return self::FAILURE;
         }
 
-        $lock = Lockfile::read($files, $target->lockPath());
+        $lock = $this->readLockfile($files, $target);
 
         $status = $groups === []
             ? $this->search($sets, $target, $files, $lock)

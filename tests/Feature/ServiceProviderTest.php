@@ -52,6 +52,10 @@ it('writes Flux icons into the configured path', function () {
         ->and($target->lockPath())->toBe('/app/resources/views/flux/icon/.icons.lock.json');
 });
 
+it('gives no file to a name that is not an icon name', function (string $name) {
+    app(Target::class)->path($name);
+})->with(['../../welcome', 'bell/../x', 'Bell', ''])->throws(InvalidArgumentException::class, 'is not an icon name');
+
 it('refuses a target it does not have', function () {
     config(['icons.target' => 'svelte']);
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Onelegdev\Icons\Targets;
 
+use InvalidArgumentException;
+use Onelegdev\Icons\IconName;
 use Onelegdev\Icons\Sets\IconSet;
 use Onelegdev\Icons\Sources\IconSource;
 
@@ -49,6 +51,12 @@ final class FluxTarget implements Target
 
     public function path(string $name): string
     {
+        // Whoever asks should have checked already. This is the last place a
+        // name like `../welcome` could still step out of the directory.
+        if (! IconName::isValid($name)) {
+            throw new InvalidArgumentException("[{$name}] is not an icon name, so it has no file.");
+        }
+
         return $this->directory().'/'.$name.'.blade.php';
     }
 

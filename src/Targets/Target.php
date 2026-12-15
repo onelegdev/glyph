@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Onelegdev\Icons\Targets;
 
+use InvalidArgumentException;
 use Onelegdev\Icons\Sets\IconSet;
 use Onelegdev\Icons\Sources\IconSource;
 
@@ -23,6 +24,8 @@ interface Target
 
     /**
      * The file one icon is written to.
+     *
+     * @throws InvalidArgumentException Where the name is not an icon name.
      */
     public function path(string $name): string;
 

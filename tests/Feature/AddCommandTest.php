@@ -146,6 +146,25 @@ it('keeps what the lockfile already records', function () {
         ->and(lockfile()['check']['set'])->toBe('hero');
 });
 
+it('warns of lockfile entries it cannot trust, and drops them once it writes', function () {
+    $this->artisan('icons:add', ['icons' => ['lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+
+    $lock = lockfile();
+    $lock['../../welcome'] = ['set' => 'lucide', 'digest' => 'tampered'];
+    $lock['broken'] = 'not an entry';
+    file_put_contents($this->icons.'/.icons.lock.json', json_encode($lock));
+
+    $this->artisan('icons:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])
+        ->expectsOutputToContain('has entries that were ignored, since they are not whole or not named like an icon: [../../welcome], [broken].')
+        ->assertSuccessful();
+
+    expect(lockfile())->toHaveKeys(['bell', 'x'])->not->toHaveKey('../../welcome')->not->toHaveKey('broken');
+
+    $this->artisan('icons:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])
+        ->doesntExpectOutputToContain('were ignored')
+        ->assertSuccessful();
+});
+
 it('keeps an icon that already exists', function () {
     mkdir($this->icons, 0777, true);
     file_put_contents($this->icons.'/bell.blade.php', 'drawn by hand');

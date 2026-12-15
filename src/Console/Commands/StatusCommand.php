@@ -7,6 +7,7 @@ namespace Onelegdev\Icons\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
+use Onelegdev\Icons\Console\Commands\Concerns\ReadsLockfile;
 use Onelegdev\Icons\Lockfile;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\IconSet;
@@ -32,6 +33,8 @@ use RuntimeException;
  */
 class StatusCommand extends Command
 {
+    use ReadsLockfile;
+
     private const string UNCHANGED = 'unchanged';
 
     private const string REDRAWN = 'redrawn';
@@ -73,7 +76,7 @@ class StatusCommand extends Command
         $this->updated = 0;
         $this->map = null;
 
-        $lock = Lockfile::read($files, $target->lockPath());
+        $lock = $this->readLockfile($files, $target);
 
         try {
             $groups = $this->groups($lock, $sets);

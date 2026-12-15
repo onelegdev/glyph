@@ -25,11 +25,13 @@ final class Lockfile
 {
     /**
      * @param  array<string, Entry>  $icons
+     * @param  list<string>  $ignored
      */
     private function __construct(
         private readonly Filesystem $files,
         private readonly string $path,
         private array $icons,
+        private readonly array $ignored = [],
     ) {}
 
     public static function read(Filesystem $files, string $path): self
@@ -37,21 +39,51 @@ final class Lockfile
         $decoded = $files->exists($path) ? json_decode($files->get($path), true) : null;
 
         $icons = [];
+        $ignored = [];
 
         // Keys are cast because PHP turns a numeric one into an integer, and
         // Bootstrap draws an icon called `123`.
+        //
+        // A name that is not an icon name is passed over: the lockfile is
+        // edited in pull requests, and a key like `../../welcome` would have
+        // `icons:status --update` write over a view outside the icons.
         foreach (is_array($decoded) ? $decoded : [] as $name => $entry) {
-            if (is_array($entry) && is_string($entry['set'] ?? null) && is_string($entry['digest'] ?? null)) {
+            if (
+                is_array($entry)
+                && is_string($entry['set'] ?? null)
+                && is_string($entry['digest'] ?? null)
+                && IconName::isValid((string) $name)
+                && (! isset($entry['name']) || (is_string($entry['name']) && IconName::isValid($entry['name'])))
+            ) {
                 $icons[(string) $name] = array_filter([
                     'set' => $entry['set'],
-                    'name' => is_string($entry['name'] ?? null) ? $entry['name'] : null,
+                    'name' => $entry['name'] ?? null,
                     'version' => is_string($entry['version'] ?? null) ? $entry['version'] : null,
                     'digest' => $entry['digest'],
                 ], fn (?string $value): bool => $value !== null);
+            } else {
+                $ignored[] = (string) $name;
             }
         }
 
-        return new self($files, $path, $icons);
+        return new self($files, $path, $icons, $ignored);
+    }
+
+    /**
+     * The entries that were passed over as read, by key: those that are not
+     * whole, or whose names are not icon names. They are gone from the
+     * lockfile once it is next saved.
+     *
+     * @return list<string>
+     */
+    public function ignored(): array
+    {
+        return $this->ignored;
+    }
+
+    public function path(): string
+    {
+        return $this->path;
     }
 
     /**
