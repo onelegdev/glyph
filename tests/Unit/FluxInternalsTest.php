@@ -13,7 +13,8 @@ it('lists every Flux component that draws an icon inline', function (): void {
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($views, FilesystemIterator::SKIP_DOTS));
 
     foreach ($files as $file) {
-        $path = substr($file->getPathname(), strlen($views) + 1);
+        // Windows separates the directories with a backslash.
+        $path = str_replace('\\', '/', substr($file->getPathname(), strlen($views) + 1));
 
         // Flux's own icons are what `icons()` reads, not inline drawing.
         if (str_starts_with($path, 'icon/') || ! str_contains((string) file_get_contents($file->getPathname()), '<svg')) {
