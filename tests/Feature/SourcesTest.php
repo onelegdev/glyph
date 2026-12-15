@@ -366,6 +366,19 @@ it('leaves nothing in the cache when unpacking fails halfway', function () use (
     expect(glob($this->cache.'/pub/*'))->toBe([]);
 });
 
+it('refuses an archive that holds a licence and no set', function () {
+    githubSet('master');
+
+    Http::fake(['codeload.github.com/*' => Http::response(tarball(['LICENSE' => 'MIT', 'README.md' => '# Heroicons'], 'heroicons-master/'))]);
+
+    $this->artisan('icons:add', ['--set' => 'gh'])
+        ->expectsOutputToContain('held nothing under')
+        ->assertFailed();
+
+    expect(glob($this->cache.'/gh/*'))->not->toContain($this->cache.'/gh/master')
+        ->and($this->cache.'/gh/master.json')->not->toBeFile();
+});
+
 it('reads one drawing afresh after an archive failed to unpack', function () use ($svg) {
     githubSet('master');
 

@@ -297,7 +297,11 @@ abstract class ArchiveSource implements IconSource
             $this->files->ensureDirectoryExists(dirname($root.'/'.$target));
             $this->files->put($root.'/'.$target, (string) $file->getContent());
 
-            $written++;
+            // The licence rides along with the set but is not part of it,
+            // so an archive holding only a licence holds no set.
+            if (! self::licence($within)) {
+                $written++;
+            }
         }
 
         if ($written === 0) {
@@ -419,11 +423,19 @@ abstract class ArchiveSource implements IconSource
      */
     private function wanted(string $within): bool
     {
-        if (! str_contains($within, '/') && str_starts_with(strtoupper($within), 'LICENSE')) {
+        if (self::licence($within)) {
             return true;
         }
 
         return $this->path === '' || str_starts_with($within, $this->path.'/');
+    }
+
+    /**
+     * Whether an entry is the licence at the top of the archive.
+     */
+    private static function licence(string $within): bool
+    {
+        return ! str_contains($within, '/') && str_starts_with(strtoupper($within), 'LICENSE');
     }
 
     /**
