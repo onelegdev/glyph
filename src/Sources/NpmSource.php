@@ -96,7 +96,13 @@ final class NpmSource extends ArchiveSource
         // registry and two to anything reading a URL.
         $name = str_replace('/', '%2f', $this->package);
 
-        $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
+        // The abbreviated document holds what is read here, the dist-tags and
+        // each version's `dist`, without the readme and manifest of every
+        // release, which for a set released often is most of the bytes.
+        $response = Http::withHeaders([
+            'User-Agent' => 'onelegdev/icons',
+            'Accept' => 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8',
+        ])
             ->timeout(30)
             ->retry(3, 200, throw: false)
             ->get("https://registry.npmjs.org/{$name}");

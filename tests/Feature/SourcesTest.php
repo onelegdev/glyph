@@ -103,6 +103,17 @@ it('reads a set from the package it is published as, and pins the release', func
         ->and($this->cache.'/pub/1.2.3/icons/outline/bell.svg')->toBeFile();
 });
 
+it('asks the registry for the abbreviated package document', function () use ($svg) {
+    [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg]);
+
+    fakeRegistry($document, $tarball);
+
+    $this->artisan('icons:add', ['icons' => ['pub.bell']])->assertSuccessful();
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://registry.npmjs.org/@acme%2ficons'
+        && str_starts_with($request->header('Accept')[0] ?? '', 'application/vnd.npm.install-v1+json'));
+});
+
 it('pins a dist-tag as the release behind it', function () use ($svg) {
     [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg], version: 'latest');
 
