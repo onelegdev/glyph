@@ -51,6 +51,10 @@ final readonly class Concept
             throw new InvalidArgumentException("Icon map row [{$key}] has a [class] that is not a list of classes, like 'animate-spin'.");
         }
 
+        if (is_string($class) && ! self::classes($class)) {
+            throw new InvalidArgumentException("Icon map row [{$key}] has the [class] [{$class}], which holds a character no Tailwind class uses, or [@endphp]. It is written into a generated component's @php block.");
+        }
+
         $sets = [];
 
         foreach ($row as $set => $names) {
@@ -62,6 +66,19 @@ final readonly class Concept
         }
 
         return new self($key, $usedBy, is_string($class) ? trim($class) : null, $sets);
+    }
+
+    /**
+     * Whether a string is classes as Tailwind spells them, variants, arbitrary
+     * values and container queries included.
+     *
+     * The class lands in a `@php` block of every component the row draws, so
+     * nothing that ends the block or the string it sits in.
+     */
+    public static function classes(string $class): bool
+    {
+        return preg_match('/^[A-Za-z0-9\s_\-:\/.\[\]()%#!&@*,=+<>~\']+$/', $class) === 1
+            && stripos($class, '@endphp') === false;
     }
 
     /**

@@ -6,6 +6,7 @@ namespace Onelegdev\Icons\Sources;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -48,6 +49,10 @@ final class GitHubSource extends ArchiveSource
         bool $flatten = false,
         private readonly ?string $pinned = null,
     ) {
+        if (preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~', $repo) !== 1 || str_contains($repo, '..')) {
+            throw new InvalidArgumentException("Icon set [{$set}] reads the repository [{$repo}], which is not an [owner/name] on GitHub.");
+        }
+
         // A flattening set has no path a raw fetch could ask for until the
         // archive is in hand, so it is always read whole.
         parent::__construct($files, $set, $ref, $path, $base, $offline, $whole || $flatten, $flatten);
@@ -89,7 +94,7 @@ final class GitHubSource extends ArchiveSource
         $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
             ->timeout(120)
             ->retry(3, 200, throw: false)
-            ->get("https://codeload.github.com/{$this->repo}/tar.gz/{$at}");
+            ->get("https://codeload.github.com/{$this->repo}/tar.gz/".self::encode($at));
 
         if (! $response->successful()) {
             throw new RuntimeException("Could not fetch [{$this->set}] from [{$this->repo}] at [{$at}]: GitHub answered {$response->status()}.");
@@ -148,7 +153,7 @@ final class GitHubSource extends ArchiveSource
 
         $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
             ->timeout(30)
-            ->get("https://raw.githubusercontent.com/{$this->repo}/{$at}/{$within}");
+            ->get("https://raw.githubusercontent.com/{$this->repo}/".self::encode($at).'/'.self::encode($within));
 
         if ($response->status() === 404) {
             $this->missing[$path] = true;
@@ -185,6 +190,14 @@ final class GitHubSource extends ArchiveSource
     protected function origin(): array
     {
         return ['repo' => $this->repo, 'ref' => $this->reference];
+    }
+
+    /**
+     * A ref or a path as URL segments, each encoded and the slashes kept.
+     */
+    private static function encode(string $path): string
+    {
+        return implode('/', array_map(rawurlencode(...), explode('/', $path)));
     }
 
     /**
@@ -247,7 +260,7 @@ final class GitHubSource extends ArchiveSource
             $response = Http::withHeaders([
                 'User-Agent' => 'onelegdev/icons',
                 'Accept' => 'application/vnd.github.sha',
-            ])->timeout(15)->get("https://api.github.com/repos/{$this->repo}/commits/{$this->reference}");
+            ])->timeout(15)->get("https://api.github.com/repos/{$this->repo}/commits/".self::encode($this->reference));
         } catch (Throwable) {
             return null;
         }

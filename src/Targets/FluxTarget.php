@@ -6,6 +6,7 @@ namespace Onelegdev\Icons\Targets;
 
 use InvalidArgumentException;
 use Onelegdev\Icons\IconName;
+use Onelegdev\Icons\Mapping\Concept;
 use Onelegdev\Icons\Sets\IconSet;
 use Onelegdev\Icons\Sources\IconSource;
 
@@ -142,6 +143,12 @@ final class FluxTarget implements Target
      */
     public function render(IconSet $set, IconSource $source, array $cells, ?string $class = null): string
     {
+        // The class reaches here through the map, which checks it. This is the
+        // last place it could still end the @php block it is written into.
+        if ($class !== null && ! Concept::classes($class)) {
+            throw new InvalidArgumentException("[{$class}] is not a list of classes a component can be generated with.");
+        }
+
         $drawings = [];
 
         foreach ($cells as $cell) {
@@ -311,6 +318,12 @@ final class FluxTarget implements Target
 
         if ($version !== null && preg_match('/^[0-9a-f]{40}$/', $version) === 1) {
             $version = substr($version, 0, 12);
+        }
+
+        // The version can be the npm registry's answer, which nobody checked
+        // the way the config's notice was.
+        if ($version !== null && ! IconSet::comment($version)) {
+            throw new InvalidArgumentException("[{$set->name}] is at version [{$version}], which cannot be written into a Blade comment.");
         }
 
         $parts = array_filter([

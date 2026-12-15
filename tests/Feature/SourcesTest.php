@@ -126,6 +126,33 @@ it('reads the version --ref asks for rather than the pinned one', function () us
     expect($this->cache.'/pub/1.2.3/icons/outline/bell.svg')->toBeFile();
 });
 
+it('refuses a --ref that is not a version or ref, before asking for anything', function (string $ref) use ($svg) {
+    publishedSet(['icons/outline/bell.svg' => $svg]);
+
+    Http::fake();
+
+    $this->artisan('icons:add', ['icons' => ['pub.bell'], '--ref' => $ref])
+        ->expectsOutputToContain('is not a version or ref to read [pub] at')
+        ->assertFailed();
+
+    Http::assertNothingSent();
+})->with(['../../evil', 'v1?x=1', 'v1#x', 'main branch', '1.0.0--}}', '{{ x }}', '/main']);
+
+it('refuses a version the registry names that is not one', function () use ($svg) {
+    [$document, $tarball] = publishedSet(['icons/outline/bell.svg' => $svg], version: 'latest');
+
+    $document['dist-tags']['latest'] = '1.2.3 --}}';
+    $document['versions']['1.2.3 --}}'] = $document['versions']['1.2.3'];
+
+    fakeRegistry($document, $tarball);
+
+    $this->artisan('icons:add', ['icons' => ['pub.bell']])
+        ->expectsOutputToContain('which is not a version, so [pub] was not fetched')
+        ->assertFailed();
+
+    expect($this->icons.'/bell.blade.php')->not->toBeFile();
+});
+
 it('fetches a package once for every name read from it', function () use ($svg) {
     [$document, $tarball] = publishedSet([
         'icons/outline/bell.svg' => $svg,
@@ -429,6 +456,36 @@ it('pins a branch as the commit it resolved to', function () {
     expect($lock['check']['version'])->toBe($commit)
         ->and(file_get_contents($this->icons.'/check.blade.php'))->toContain('tailwindlabs/heroicons@9c8f0a1de2b3.');
 });
+
+it('encodes a ref with a slash as path segments in every URL', function () {
+    githubSet('feature/a+b');
+
+    $commit = '9c8f0a1de2b34c5d6e7f8091a2b3c4d5e6f70819';
+
+    Http::fake([
+        "raw.githubusercontent.com/tailwindlabs/heroicons/{$commit}/optimized/24/outline/check.svg" => Http::response('<svg viewBox="0 0 24 24" fill="none"><path d="M0 0"/></svg>'),
+        'raw.githubusercontent.com/*' => Http::response('', 404),
+        'api.github.com/*' => Http::response($commit),
+    ]);
+
+    $this->artisan('icons:add', ['icons' => ['gh.check']])->assertSuccessful();
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.github.com/repos/tailwindlabs/heroicons/commits/feature/a%2Bb');
+});
+
+it('refuses a repository that is not an owner and a name', function (string $repo) {
+    githubSet();
+
+    config(['icons.sets.gh.repo' => $repo]);
+
+    Http::fake();
+
+    $this->artisan('icons:add', ['icons' => ['gh.check']])
+        ->expectsOutputToContain('which is not an [owner/name] on GitHub')
+        ->assertFailed();
+
+    Http::assertNothingSent();
+})->with(['tailwindlabs', 'tailwindlabs/heroicons/tree', '../heroicons', 'a/b?x=1', 'a/b#x']);
 
 it('says so when GitHub will not answer', function () {
     githubSet();

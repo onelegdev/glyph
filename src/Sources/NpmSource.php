@@ -115,6 +115,12 @@ final class NpmSource extends ArchiveSource
             throw new RuntimeException("The npm registry has no [{$this->reference}] of [{$this->package}] for [{$this->set}]. Name an exact version, or a tag such as [latest].");
         }
 
+        // The registry's answer names the version every component is
+        // stamped with, so it is held to what a version asked for is.
+        if (! self::reference($version)) {
+            throw new RuntimeException("The npm registry names [{$version}] as [{$this->reference}] of [{$this->package}], which is not a version, so [{$this->set}] was not fetched.");
+        }
+
         $dist = is_array($versions[$version]['dist'] ?? null) ? $versions[$version]['dist'] : [];
         $tarball = $dist['tarball'] ?? null;
 

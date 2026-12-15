@@ -173,6 +173,9 @@ it('refuses a set it cannot read', function (mixed $definition, string $message)
     'aliases that are not a path' => [['aliases' => true, 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [aliases] that is not a name'],
     'a commit without a repo' => [['npm' => 'heroicons', 'version' => '2.2.0', 'commit' => str_repeat('a', 40), 'styles' => ['outline' => [24 => '{name}.svg']]], 'pins a [commit] without a [repo]'],
     'a commit that is not a full sha' => [['repo' => 'lucide-icons/lucide', 'ref' => '1.91.0', 'commit' => 'abc123', 'styles' => ['outline' => [24 => '{name}.svg']]], 'not a full commit SHA'],
+    'a notice that ends its Blade comment' => [['notice' => 'MIT --}}<?php system(1) ?>', 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [notice] holding [--}}]'],
+    'a notice with a Blade echo' => [['notice' => 'MIT {{ $secret }}', 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [notice] holding'],
+    'a notice with a directive' => [['notice' => 'MIT @php system(1) @endphp', 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [notice] holding'],
     'aliases that do not place the name' => [['aliases' => 'aliases.json', 'styles' => ['outline' => [24 => '{name}.svg']]], 'reads its aliases from [aliases.json], which does not place the name'],
 ]);
 

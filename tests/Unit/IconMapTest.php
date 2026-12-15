@@ -95,6 +95,15 @@ it('reads who draws an icon by name and the classes it needs', function () {
         ->and($map->get('bell'))->toBeNull();
 });
 
+it('reads classes as Tailwind spells them', function (string $class) {
+    expect(IconMap::fromArray(['close' => ['class' => $class, 'hero' => 'x-mark']])->get('close')?->class)->toBe($class);
+})->with([
+    'variants' => ['animate-spin motion-reduce:animate-none dark:text-white/50'],
+    'arbitrary values' => ['[&>path]:stroke-[1.5] w-[calc(100%-2rem)] bg-[#fff]'],
+    'container queries' => ['@md:size-6 !important-ish'],
+    'quoted content' => ["after:content-['*']"],
+]);
+
 it('lets an application change one set of a row and keep the rest', function () {
     $map = IconMap::fromArray(someRows(), [
         'close' => ['lucide' => 'circle-x', 'tabler' => 'x'],
@@ -134,6 +143,10 @@ it('refuses rows it cannot read', function (mixed $rows, mixed $overrides, strin
     'used_by with something not a name' => [['close' => ['used_by' => ['flux', 1]]], [], 'has a [used_by] that is not a list of names'],
     'a class that is not one' => [['close' => ['class' => ['animate-spin']]], [], 'Icon map row [close] has a [class] that is not a list of classes'],
     'an empty class' => [['close' => ['class' => ' ']], [], 'has a [class] that is not a list of classes'],
+    'a class that ends its @php block' => [['close' => ['class' => 'x @endphp <?php system(1) ?>']], [], 'Icon map row [close] has the [class]'],
+    'a class that ends its @php block alone' => [['close' => ['class' => 'size-4 @endphp']], [], 'or [@endphp]'],
+    'a class with a Blade echo' => [['close' => ['class' => '{{ $x }}']], [], 'holds a character no Tailwind class uses'],
+    'a class with a backslash' => [['close' => ['class' => 'a\\b']], [], 'holds a character no Tailwind class uses'],
     'a name that is not one' => [['close' => ['hero' => 42]], [], 'Icon map row [close] names [hero] by something that is not an icon name.'],
     'an empty name' => [['close' => ['hero' => '']], [], 'names [hero] by something that is not an icon name'],
     'an empty list of names' => [['close' => ['hero' => []]], [], 'names [hero] by something that is not an icon name'],

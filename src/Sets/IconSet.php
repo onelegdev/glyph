@@ -118,6 +118,10 @@ final class IconSet
 
         $notice = $definition['notice'] ?? null;
 
+        if (is_string($notice) && ! self::comment($notice)) {
+            throw new InvalidArgumentException("Icon set [{$name}] has a [notice] holding [--}}], [{{], [@] or [<?]. It is written into a Blade comment atop every component the set draws, where those would end the comment or be compiled.");
+        }
+
         $aliases = self::text($name, $definition, 'aliases');
 
         if ($aliases !== null && ! str_contains($aliases, '{name}')) {
@@ -136,6 +140,15 @@ final class IconSet
             $aliases,
             $commit,
         );
+    }
+
+    /**
+     * Whether text can sit inside a Blade comment: nothing that ends it, and
+     * nothing Blade reads before it strips comments.
+     */
+    public static function comment(string $text): bool
+    {
+        return preg_match('/--}}|{{|{!!|@|<\?/', $text) !== 1;
     }
 
     /**

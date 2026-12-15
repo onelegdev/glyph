@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Onelegdev\Icons\Sources;
 
 use Illuminate\Filesystem\Filesystem;
+use InvalidArgumentException;
 use Phar;
 use PharData;
 use RecursiveIteratorIterator;
@@ -61,12 +62,29 @@ abstract class ArchiveSource implements IconSource
         protected readonly bool $whole = true,
         protected readonly bool $flatten = false,
     ) {
+        if (! self::reference($this->reference)) {
+            throw new InvalidArgumentException("[{$this->reference}] is not a version or ref to read [{$this->set}] at. Use letters, digits, [.], [_], [-], [+] and [/], without [..].");
+        }
+
         // Checked now rather than at the first read: a run that quietly wrote
         // nothing because the cache was cold is what `--offline` exists to
         // make impossible.
         if ($this->offline && ! $this->complete()) {
             throw new RuntimeException("No cached copy of [{$this->set}] at [{$this->reference}] to work from, and --offline forbids fetching one. Drop --offline, or pass --from with a local copy.");
         }
+    }
+
+    /**
+     * Whether a string can be a version or ref: a semver, a dist-tag, a
+     * branch, a tag or a commit.
+     *
+     * It goes into URLs and into the header of every generated component, so
+     * nothing that could end a path segment, a query or a Blade comment.
+     */
+    public static function reference(string $reference): bool
+    {
+        return preg_match('~^[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*$~', $reference) === 1
+            && ! str_contains($reference, '..');
     }
 
     /**
