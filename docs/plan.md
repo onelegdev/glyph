@@ -223,18 +223,25 @@ Scannern läser källfilen, inte kompilerad Blade. Varje träff sparas med offse
 | `<flux:icon name="NAMN"` / `icon="NAMN"` | `<flux:icon name="users" />` | skrivs om |
 | `icon`, `icon:trailing`, `icon:leading`, `icon-trailing` på `<flux:*>` | `<flux:button icon="plus">` | skrivs om |
 | `:icon="'NAMN'"` (strängliteral) | | skrivs om |
-| `:icon="$x"`, `'icon' => 'home'` i PHP | navigationsarrayer | rapporteras som heuristik, skrivs inte om |
+| `</flux:icon.NAMN>` | stängande tagg | skrivs om tillsammans med den öppnande, räknas inte som användning |
+| `:icon="$x"`, `:$icon`, `icon="{{ $x }}"`, `'icon' => 'home'` i PHP | navigationsarrayer, ternärer | rapporteras som heuristik, skrivs inte om. Strängar i uttrycket som läses som ikonnamn och inte jämförs, konkateneras eller används som nyckel blir kandidater (`$role === 'member' ? 'eye' : 'pencil'` ger `eye` och `pencil`) |
 | Flux interna anrop | `x-mark` i modal, `chevron-down` i select | skuggas (avsnitt 5) |
 | Inline-SVG i Flux | toast, editor | rapporteras som "går inte att byta" |
 | Filer i `resources/views/flux/icon/` | kittets 4 Lucide-ikoner | klassas via lockfil, `Credit: Lucide`-header eller manifest |
 
+Scannern läser alla `.php`-filer under sökvägarna (även klasser som renderar Blade från en sträng) och hoppar över Blade-kommentarer, men behåller deras rader så att offset och radnummer stämmer. `vendor`, `node_modules`, `storage` och `bootstrap/cache` hoppas över bara överst i en skannad katalog, eftersom `resources/views/vendor` är publicerade vyer som appen äger.
+
 Så avgör `Classifier` vilket set ett namn tillhör:
 
 1. Lockfilen.
-2. Headern i en befintlig ikonfil.
+2. Headern i en befintlig ikonfil. Krediten känns igen på värdnamnet i setets `notice` (`lucide.dev`, `heroicons.com` …).
 3. Flux egen Heroicons-lista.
-4. Manifesten.
+4. Manifesten, med appens eget set (`icons.set`) först.
 5. Om inget av det ger svar räknas ikonen som `custom` och lämnas orörd.
+
+Steg 1 och 2 gäller bara när ikonfilen finns. En post i lockfilen utan fil är inaktuell.
+
+Rapporten anger också vad som ritar varje namn: `app` (en ikonfil i `icons.path`), `flux` (Flux egen stub) eller `missing`. En ikon som används men saknas ritar ingenting, och kommandot varnar för den. Vilka Flux-paket appen har (`livewire/flux`, `livewire/flux-pro`) läses från Composer, och bara deras interna anrop och inline-SVG:er tas med.
 
 ---
 
@@ -256,8 +263,8 @@ Så avgör `Classifier` vilket set ett namn tillhör:
 - **Inget nätverk i testerna.**
   - Små fixture-set i `tests/Fixtures/sets/{hero,lucide,tabler}` används via `--from`.
   - `Http::fake()` används för GitHub- och npm-källorna (tarball, integritet, fel).
-- **Golden-tester:** fixture-projekt med vyer kopierade från livewire-starter-kit (MIT).
-  - `icons:scan` ska ge en förväntad rapport.
+- **Golden-tester:** fixture-projekt med vyer kopierade från livewire-starter-kit (MIT), `main` och `teams` (`tests/Fixtures/projects`).
+  - `icons:scan` ska ge en förväntad rapport. Rapporterna sparas som Pest-snapshots och uppdateras med `--update-snapshots`.
   - `icons:migrate --to=lucide` ska ge en förväntad diff och förväntade ikonfiler.
 - **Render-tester:** `livewire/flux` som require-dev. Testerna kontrollerar att en skuggad `x-mark` faktiskt ritas inuti `<flux:modal>`, och att `variant="solid"` inte kastar.
 - **Mappningstester:** varje cell finns i manifestet, inga dubbletter per set, och varje F/P/K-namn täcks.

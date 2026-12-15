@@ -13,7 +13,7 @@
 Generate [Flux](https://fluxui.dev) icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.
 
 > [!NOTE]
-> Icons is in early development. `icons:add` and `icons:sets` work today; scanning and migrating a project come next.
+> Icons is in early development. `icons:add`, `icons:sets` and `icons:scan` work today; migrating a project comes next.
 
 ## Installation
 
@@ -76,6 +76,20 @@ php artisan icons:sets
 | `material` | npm `@material-symbols/svg-400` | 0.51.0 |
 
 Publish the config to pin another version or add a set of your own. Each generated icon carries its set's licence notice in a comment.
+
+### Scanning a project
+
+```bash
+php artisan icons:scan
+```
+
+`icons:scan` reports every icon the project names: the set it is drawn from, how often and in how many files it is used, the concept the map knows it by (which is what a migration needs), and what draws it: an icon file of the application's own, Flux, or nothing at all. It reads the files under `icons.paths` (`resources/views` and `app`), or those given with `--path`.
+
+It finds `<flux:icon.x-mark />`, `<flux:icon name="x-mark" />`, and `icon`, `icon:trailing` and `icon:leading` on any Flux component, bound to a string or not. A name an expression chooses (`:icon="$active ? 'check' : 'x-mark'"`) or an array holds (`'icon' => 'home'`) is reported apart, as dynamic, since only a person can tell what reaches Flux.
+
+A name's set is read from the lockfile, for an icon this package wrote; from the credit in an icon file's header, the way `flux:icon` and the starter kit write it; from Flux, which draws every Heroicon; and from the sets' manifests, the application's own set first. A name none of them know is `custom`.
+
+The report also lists the icons Flux draws by name inside its own components, like the `x-mark` that closes a modal, and the ones it draws inline, which no icon file reaches. Add `--json` for a report CI can read.
 
 ## Changelog
 
