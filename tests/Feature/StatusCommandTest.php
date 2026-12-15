@@ -200,7 +200,7 @@ it('compares an icon drawn under another name by the drawing it was read from', 
 
     $this->artisan('glyph:status', ['--set' => 'lucide', '--from' => fixture('sets/lucide')])
         ->expectsOutputToContain('x-mark (x)')
-        ->expectsOutputToContain('unchanged')
+        ->expectsOutputToContain('Every generated icon is level with the set it came from.')
         ->assertSuccessful();
 });
 

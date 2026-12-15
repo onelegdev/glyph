@@ -816,10 +816,11 @@ it('changes nothing when a file cannot be written', function () {
 
     app()->instance(Filesystem::class, failingFilesystem(put: fn (string $path): bool => str_contains($path, '/.sidebar.blade.php.')));
 
+    // One expectation for the error line: Laravel 12 counts a line it writes
+    // toward only the first expectation the line matches.
     $this->artisan('glyph:migrate', toLucide($project))
         ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
-        ->expectsOutputToContain('sidebar.blade.php')
-        ->expectsOutputToContain('Nothing was changed.')
+        ->expectsOutputToContain('sidebar.blade.php] could not be written. Nothing was changed.')
         ->assertFailed();
 
     expect(snapshotOf($project))->toBe($before)
@@ -835,8 +836,7 @@ it('puts back what it changed when a file cannot be moved into place halfway', f
 
     $this->artisan('glyph:migrate', toLucide($project))
         ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
-        ->expectsOutputToContain('.glyph.lock.json')
-        ->expectsOutputToContain('Nothing was changed.')
+        ->expectsOutputToContain('.glyph.lock.json]. Nothing was changed.')
         ->assertFailed();
 
     expect(snapshotOf($project))->toBe($before)
@@ -852,8 +852,7 @@ it('says nothing was changed when a file it changes cannot be moved aside', func
 
     $this->artisan('glyph:migrate', toLucide($project))
         ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
-        ->expectsOutputToContain('sidebar.blade.php')
-        ->expectsOutputToContain('Nothing was changed.')
+        ->expectsOutputToContain('.old]. Nothing was changed.')
         ->doesntExpectOutputToContain('could not all be undone')
         ->assertFailed();
 
