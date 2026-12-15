@@ -8,6 +8,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use Onelegdev\Icons\Console\Commands\AddCommand;
+use Onelegdev\Icons\Console\Commands\MigrateCommand;
 use Onelegdev\Icons\Console\Commands\ScanCommand;
 use Onelegdev\Icons\Console\Commands\SetsCommand;
 use Onelegdev\Icons\Mapping\IconMap;
@@ -55,6 +56,7 @@ class IconsServiceProvider extends ServiceProvider
 
         $this->commands([
             AddCommand::class,
+            MigrateCommand::class,
             ScanCommand::class,
             SetsCommand::class,
         ]);

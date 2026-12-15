@@ -98,18 +98,49 @@ final class Classifier
         };
     }
 
+    /**
+     * The set the application's icon file for a name says it draws: the
+     * lockfile's, for one this package wrote, or the one its header credits.
+     * Null where there is no file, or one that credits nothing, which is
+     * somebody's own drawing.
+     */
+    public function credited(string $name): ?string
+    {
+        if (! $this->hasFile($name)) {
+            return null;
+        }
+
+        return $this->lock()->get($name)['set'] ?? $this->credit($name);
+    }
+
+    /**
+     * Whether this package wrote the application's icon file for a name.
+     */
+    public function written(string $name): bool
+    {
+        return $this->hasFile($name) && $this->lock()->get($name) !== null;
+    }
+
+    /**
+     * The name the set draws a name's icon by: the same name, except for a
+     * file this package wrote under another, like Lucide's `x` written as the
+     * `x-mark` Flux asks for.
+     */
+    public function drawing(string $name): string
+    {
+        return $this->written($name) ? $this->lock()->get($name)['name'] ?? $name : $name;
+    }
+
     private function lookup(string $name): string
     {
         if (preg_match(self::NAME, $name) !== 1) {
             return self::CUSTOM;
         }
 
-        if ($this->hasFile($name)) {
-            $set = $this->lock()->get($name)['set'] ?? $this->credit($name);
+        $set = $this->credited($name);
 
-            if ($set !== null) {
-                return $set;
-            }
+        if ($set !== null) {
+            return $set;
         }
 
         if (in_array($name, $this->flux->icons(), true)) {

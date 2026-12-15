@@ -13,7 +13,7 @@
 Generate [Flux](https://fluxui.dev) icons from Heroicons, Lucide, Tabler, Phosphor, Bootstrap Icons, Remix Icon or Material Symbols at a pinned version, and migrate every icon in a Laravel project, including the ones Flux draws itself, from one set to another.
 
 > [!NOTE]
-> Icons is in early development. `icons:add`, `icons:sets` and `icons:scan` work today; migrating a project comes next.
+> Icons is in early development. The map between sets covers Heroicons and Lucide so far; the other sets come next.
 
 ## Installation
 
@@ -41,7 +41,7 @@ php artisan icons:add lucide.bell tabler.rocket
 
 Each icon is written to `resources/views/flux/icon/{name}.blade.php`, so `lucide.bell` is `<flux:icon.bell />`, `icon="bell"` on a Flux component, and the `bell` Flux draws inside its own components. A name without a prefix is read from the set in `icons.set` (Heroicons unless you change it), or from `--set`.
 
-Every icon answers all four Flux variants: `outline`, `solid`, `mini` and `micro`. A set that draws one style, like Lucide, draws the small variants with a heavier stroke, the way Flux draws Lucide itself, and `solid` never throws.
+Every icon answers all four Flux variants: `outline`, `solid`, `mini` and `micro`. A set that draws one style, like Lucide, draws the small variants with a heavier stroke, the way Flux draws Lucide itself, and `solid` never throws. A spinner, like Lucide's `loader-circle`, spins the way Flux's own `loading` does.
 
 Run it without names to search a set:
 
@@ -90,6 +90,38 @@ It finds `<flux:icon.x-mark />`, `<flux:icon name="x-mark" />`, and `icon`, `ico
 A name's set is read from the lockfile, for an icon this package wrote; from the credit in an icon file's header, the way `flux:icon` and the starter kit write it; from Flux, which draws every Heroicon; and from the sets' manifests, the application's own set first. A name none of them know is `custom`.
 
 The report also lists the icons Flux draws by name inside its own components, like the `x-mark` that closes a modal, and the ones it draws inline, which no icon file reaches. Add `--json` for a report CI can read.
+
+### Migrating a project
+
+```bash
+php artisan icons:migrate --to=lucide --dry-run
+php artisan icons:migrate --to=lucide
+```
+
+`icons:migrate` moves every icon the project uses to another set, including the ones Flux draws inside its own components:
+
+- Each name written out (`<flux:icon.x-mark />`, `icon="x-mark"`, `:icon="'x-mark'"` and a closing `</flux:icon.x-mark>`) is rewritten to the target set's name for the same icon, `x`, and that icon is generated.
+- Each name Flux asks for inside its components, like the `x-mark` that closes a modal, is generated from the target set under the name Flux asks for. Flux reads `resources/views/flux/icon` ahead of its own icons, so its components draw Lucide without being published.
+- Icon files this package wrote for names the migration rewrote away are removed, and `icons.set` is set to the target in a published config.
+
+The map says what each icon is called in each set, so `x-mark` becomes `x` and `cog` becomes `settings`. Where it does not say, but the target set draws an icon by the same name, that is a guess, which only `--accept-guesses` migrates. A name the target set has nothing for, an icon file that credits no set (somebody's own drawing), and a name an expression or array chooses are left as they are and reported, the last with the name to change it to by hand. Its icon is generated, so changing the name is all it takes.
+
+The plan is shown first, and nothing changes until you confirm it. The files it changes must be committed to git, so `git diff` shows the migration and `git checkout` undoes it; `--force` skips that check. Migrating back to Heroicons needs nothing fetched: Flux draws every Heroicon itself, and the files in its way are removed.
+
+| Option | |
+| --- | --- |
+| `--to=` | The set to migrate to. |
+| `--from=` | Migrate only the icons drawn from this set. |
+| `--path=*` | A file or directory to migrate instead of `icons.paths`. |
+| `--dry-run` | Show the plan, and change nothing. |
+| `--shadow-only` | Rewrite no names: draw the target set's icons under the names the project uses. |
+| `--accept-guesses` | Migrate names the map does not know to the target set's icon by the same name. |
+| `--source=` | A directory of the target set's SVGs to read instead of fetching it. |
+| `--ref=` | The version or ref of the target set to read instead of the one it pins. |
+| `--offline` | Read only what is cached, and fail rather than fetch. |
+| `--force` | Migrate even where the files it changes are not committed to git. |
+
+What Flux draws as inline SVG, like the toast's status icons, is reported but cannot be migrated.
 
 ## Changelog
 

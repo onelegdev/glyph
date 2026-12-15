@@ -110,3 +110,26 @@ it('gives each reference the set of its name', function () {
         ->and($references[0]->name)->toBe('x-mark')
         ->and($references[1]->set)->toBeNull();
 });
+
+it('reads the name a set draws an icon by, where this package wrote it under another', function () {
+    // Lucide's `x`, written as the `x-mark` Flux asks for.
+    $this->artisan('icons:add', ['icons' => ['lucide.x'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+    rename($this->icons.'/x.blade.php', $this->icons.'/x-mark.blade.php');
+
+    $lock = Lockfile::read(new Filesystem, $this->icons.'/.icons.lock.json');
+    $lock->put('x-mark', 'lucide', null, (string) $lock->get('x')['digest'], 'x');
+    $lock->forget('x');
+    $lock->save();
+
+    iconFile('acme-logo', '<svg></svg>');
+
+    $classifier = app(Classifier::class);
+
+    expect($classifier->drawing('x-mark'))->toBe('x')
+        ->and($classifier->credited('x-mark'))->toBe('lucide')
+        ->and($classifier->written('x-mark'))->toBeTrue()
+        ->and($classifier->drawing('acme-logo'))->toBe('acme-logo')
+        ->and($classifier->credited('acme-logo'))->toBeNull()
+        ->and($classifier->written('acme-logo'))->toBeFalse()
+        ->and($classifier->credited('bell'))->toBeNull();
+});

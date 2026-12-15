@@ -1,0 +1,122 @@
+components/desktop-user-menu.blade.php:28
+- <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
++ <flux:menu.item :href="route('profile.edit')" icon="settings" wire:navigate>
+components/desktop-user-menu.blade.php:36
+- icon="arrow-right-start-on-rectangle"
++ icon="log-out"
+components/passkey-verify.blade.php:52
+- icon="finger-print"
++ icon="fingerprint-pattern"
+components/team-invitation-alert.blade.php:8
+- <flux:icon name="information-circle" class="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" />
++ <flux:icon name="info" class="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+layouts/app/header.blade.php:8
+- <flux:sidebar.toggle class="lg:hidden mr-2" icon="bars-2" inset="left" />
++ <flux:sidebar.toggle class="lg:hidden mr-2" icon="menu" inset="left" />
+layouts/app/header.blade.php:22
+- <flux:navbar.item class="!h-10 [&>div>svg]:size-5" icon="magnifying-glass" href="#" :label="__('Search')" />
++ <flux:navbar.item class="!h-10 [&>div>svg]:size-5" icon="search" href="#" :label="__('Search')" />
+layouts/app/sidebar.blade.php:17
+- <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
++ <flux:sidebar.item icon="house" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+layouts/app/sidebar.blade.php:40
+- <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
++ <flux:sidebar.toggle class="lg:hidden" icon="menu" inset="left" />
+layouts/app/sidebar.blade.php:70
+- <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
++ <flux:menu.item :href="route('profile.edit')" icon="settings" wire:navigate>
+layouts/app/sidebar.blade.php:82
+- icon="arrow-right-start-on-rectangle"
++ icon="log-out"
+pages/settings/appearance.blade.php:19
+- <flux:radio value="system" icon="computer-desktop">{{ __('System') }}</flux:radio>
++ <flux:radio value="system" icon="monitor">{{ __('System') }}</flux:radio>
+pages/settings/security.blade.php:285
+- <flux:icon.key class="size-5 text-zinc-500 dark:text-zinc-400" />
++ <flux:icon.key-round class="size-5 text-zinc-500 dark:text-zinc-400" />
+pages/settings/security.blade.php:316
+- <flux:icon.key class="size-7 text-zinc-400 dark:text-zinc-500" />
++ <flux:icon.key-round class="size-7 text-zinc-400 dark:text-zinc-500" />
+pages/settings/two-factor-setup-modal.blade.php:230
+- <flux:callout variant="danger" icon="x-circle" heading="{{ $message }}"/>
++ <flux:callout variant="danger" icon="circle-x" heading="{{ $message }}"/>
+pages/settings/two-factor-setup-modal.blade.php:237
+- <flux:icon.loading/>
++ <flux:icon.loader-circle/>
+pages/settings/two-factor-setup-modal.blade.php:289
+- <flux:icon.loading variant="mini"/>
++ <flux:icon.loader-circle variant="mini"/>
+pages/settings/two-factor-setup-modal.blade.php:303
+- <flux:icon.document-duplicate x-show="!copied" variant="outline"></flux:icon>
++ <flux:icon.copy x-show="!copied" variant="outline"></flux:icon>
+pages/settings/two-factor/recovery-codes.blade.php:55
+- <flux:icon.lock-closed variant="outline" class="size-4"/>
++ <flux:icon.lock-keyhole variant="outline" class="size-4"/>
+pages/settings/two-factor/recovery-codes.blade.php:80
+- icon="eye-slash"
++ icon="eye-off"
+pages/settings/two-factor/recovery-codes.blade.php:93
+- icon="arrow-path"
++ icon="refresh-cw"
+pages/settings/two-factor/recovery-codes.blade.php:111
+- <flux:callout variant="danger" icon="x-circle" heading="{{$message}}"/>
++ <flux:callout variant="danger" icon="circle-x" heading="{{$message}}"/>
+pages/teams/edit.blade.php:225
+- icon="x-mark"
++ icon="x"
+pages/teams/edit.blade.php:259
+- <flux:icon name="envelope" class="text-zinc-500" />
++ <flux:icon name="mail" class="text-zinc-500" />
+pages/teams/edit.blade.php:273
+- icon="x-mark"
++ icon="x"
+pages/teams/index.blade.php:109
+- icon="arrow-right-start-on-rectangle"
++ icon="log-out"
+
+book-open-text: not written by this package
+check: lucide check
+chevron-down: lucide chevron-down
+chevron-left: lucide chevron-left
+chevron-right: lucide chevron-right
+chevron-up: lucide chevron-up
+chevrons-up-down: not written by this package
+circle-x: lucide circle-x
+clipboard-document: lucide clipboard
+clipboard-document-check: lucide clipboard-check
+copy: lucide copy
+exclamation-triangle: lucide triangle-exclamation-point
+eye: lucide eye
+eye-off: lucide eye-off
+eye-slash: lucide eye-off
+fingerprint-pattern: lucide fingerprint-pattern
+folder-git-2: not written by this package
+globe-alt: lucide globe
+house: lucide house
+info: lucide info
+key-round: lucide key-round
+layout-grid: not written by this package
+loader-circle: lucide loader-circle
+loading: lucide loader-circle
+lock-keyhole: lucide lock-keyhole
+log-out: lucide log-out
+magnifying-glass: lucide search
+mail: lucide mail
+menu: lucide menu
+minus: lucide minus
+monitor: lucide monitor
+moon: lucide moon
+pencil: lucide pencil
+plus: lucide plus
+qr-code: lucide qr-code
+refresh-cw: lucide refresh-cw
+search: lucide search
+settings: lucide settings
+slash: lucide slash
+sun: lucide sun
+trash: lucide trash
+user: lucide user
+user-plus: lucide user-plus
+users: lucide users
+x: lucide x
+x-mark: lucide x

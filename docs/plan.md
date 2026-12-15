@@ -118,7 +118,7 @@ $strokeWidth = match ($variant) { 'mini' => 2.25, 'micro' => 2.5, default => 2 }
 - **Set med flera storlekar** (Heroicons) får en egen ritning per variant: `outline` → 24/outline, `solid` → 24/solid, `mini` → 20/solid, `micro` → 16/solid. Shapes matris löser det redan.
 - **Set med en stil** (Lucide) styrs av stroke-bredden. `solid` faller tillbaka på setets fyllda stil om den finns (Tabler `filled`, Phosphor `fill` …) och annars på outline. Den kastar aldrig.
 - **Per-koncept-klass** från mappningen, till exempel `animate-spin` på `loading`.
-- **Lockfil** `resources/views/flux/icon/.icons.lock.json`: namn → set, version och digest. Den gör det möjligt för scanner och `icons:status` att veta vad vi själva har skrivit.
+- **Lockfil** `resources/views/flux/icon/.icons.lock.json`: namn → set, version och digest. Den gör det möjligt för scanner och `icons:status` att veta vad vi själva har skrivit. En ikon som skrivs under ett annat namn än setets (Lucides `x` som `x-mark`) får också setets eget namn (`name`). En lockfil utan poster tas bort.
 
 ---
 
@@ -210,7 +210,7 @@ Kolumnerna för Tabler, Phosphor, Bootstrap, Remix och Material fylls i fas 5. 1
 | `icons:add {icons*} --set= --from= --ref= --offline --force` | Som `flux:icon`, för alla set. Utan argument öppnas en interaktiv sökning med Laravel Prompts `search()` mot manifestet. `lucide.bell` anger setet på namnet. |
 | `icons:sets` | Listar konfigurerade set, låst version och om de finns i cachen. |
 | `icons:scan {--path=*} {--json}` | Rapporterar varje ikon: namn, set, antal, filer, om mappning finns och om filen finns. `--json` är tänkt för CI. |
-| `icons:migrate --to= {--from=} {--dry-run} {--shadow-only} {--accept-guesses} {--path=*}` | Byter set i projektet (avsnitt 5). |
+| `icons:migrate --to= {--from=} {--dry-run} {--shadow-only} {--accept-guesses} {--path=*} {--source=} {--ref=} {--offline} {--force}` | Byter set i projektet (avsnitt 5). `--from` anger setet att flytta *från*, så katalogen med SVG:er heter `--source` här (`--from` i `icons:add`). |
 | `icons:status` | Visar ikoner vars ritning har ändrats uppströms (port av `shape:icon:status`, fas 5). |
 
 ### Vad scannern hittar
@@ -248,13 +248,15 @@ Rapporten anger också vad som ritar varje namn: `app` (en ikonfil i `icons.path
 ## 5. Migreringsflödet (`icons:migrate --to=lucide`)
 
 1. **Scanna** och klassa varje referens.
-2. **Mappa** varje namn till målsetet. Resultatet delas upp i *mappade*, *gissningar* och *saknas*.
-3. **Visa planen:** en tabell med gammalt namn, nytt namn och antal ställen, plus ändringar per fil. `--dry-run` slutar här. Annars ställs en fråga med `confirm()`.
-4. **Kontrollera git:** arbetskatalogen ska vara ren (eller `--force`), så att `git diff` och `git checkout` fungerar som ångra.
-5. **Generera** målikonerna med samma motor som `icons:add`.
-6. **Skugga Flux interna namn:** för varje F- och P-koncept skrivs målritningen under *Heroicons-namnet* (`x-mark.blade.php` innehåller då Lucides `x`). Det är det enda sättet att nå ikonerna inuti Flux-komponenterna utan att publicera dem.
-7. **Skriv om** appens egna anrop till målnamnen (`<flux:icon.x-mark>` blir `<flux:icon.x>`). `--shadow-only` hoppar över det här steget och skuggar i stället allt. Då ändras inga mallar, men namnen i koden stämmer inte längre med vad som ritas.
-8. **Städa:** ta bort ikonfiler från det gamla setet som vi själva har genererat (enligt lockfilen) och som inte längre används. Kör `view:clear` och sätt `icons.set` i config.
+2. **Mappa** varje namn till målsetet. Resultatet delas upp i *mappade*, *gissningar* och *saknas*. Namn som redan ritas av målsetet, `custom`-namn och namn från ett annat set än `--from` lämnas orörda. Detsamma gäller ett namn som ritas av en egen fil i ikonkatalogen utan kredit: det är någons egen ritning.
+3. **Visa planen:** tabeller med gammalt namn, nytt namn och antal ställen, gissningar, luckor, dynamiska referenser med förslag, Flux interna namn, ikonfiler (skriv, ersätt, behåll, ta bort) och ändringar per fil. `--dry-run` slutar här.
+4. **Kontrollera git** innan frågan ställs, så att ingen svarar ja och sedan nekas: filerna som ändras (vyerna, ikonkatalogen och en publicerad `config/icons.php`) ska vara incheckade, så att `git diff` och `git checkout` fungerar som ångra. `--force` hoppar över kontrollen. Sedan ställs en fråga med `confirm()`.
+5. **Generera** målikonerna med samma motor som `icons:add`, i minnet. Saknar setet en ritning, eller har en fil ändrats sedan scanningen, avbryts allt innan något skrivs.
+6. **Skugga Flux interna namn:** för varje F- och P-koncept skrivs målritningen under *Heroicons-namnet* (`x-mark.blade.php` innehåller då Lucides `x`). Det är det enda sättet att nå ikonerna inuti Flux-komponenterna utan att publicera dem. En fil som `flux:icon` har skrivit ersätts, eftersom den kastar på `solid`. Vid migrering till Heroicons ritar Flux själv, och filer från andra set som står i vägen tas bort.
+7. **Skriv om** appens egna anrop till målnamnen (`<flux:icon.x-mark>` blir `<flux:icon.x>`). Dynamiska referenser skrivs inte om, men målikonen genereras så att det räcker att byta namnet för hand. `--shadow-only` hoppar över det här steget och skuggar i stället allt. Då ändras inga mallar, men namnen i koden stämmer inte längre med vad som ritas. En senare migrering utan `--shadow-only` skriver om namnen (lockfilens `name` säger vad varje fil ritar).
+8. **Städa:** ta bort ikonfiler som vi själva har genererat (enligt lockfilen) för namn som migreringen skrev bort. Bara dem: en fil som inget verkade använda före migreringen lämnas, eftersom scannern inte ser varje väg ett namn tar till Flux (till exempel en egen komponent som skickar vidare sin `icon`). Filer vi inte har skrivit rapporteras men behålls. Kör `view:clear` och sätt `icons.set` i en publicerad config, annars visas hur.
+
+Koncept-klassen (`animate-spin` på `loading`) läggs på av både `icons:migrate` och `icons:add`, så att en genererad `loader-circle` snurrar oavsett vilket kommando som skrev den.
 
 ---
 
@@ -265,7 +267,7 @@ Rapporten anger också vad som ritar varje namn: `app` (en ikonfil i `icons.path
   - `Http::fake()` används för GitHub- och npm-källorna (tarball, integritet, fel).
 - **Golden-tester:** fixture-projekt med vyer kopierade från livewire-starter-kit (MIT), `main` och `teams` (`tests/Fixtures/projects`).
   - `icons:scan` ska ge en förväntad rapport. Rapporterna sparas som Pest-snapshots och uppdateras med `--update-snapshots`.
-  - `icons:migrate --to=lucide` ska ge en förväntad diff och förväntade ikonfiler.
+  - `icons:migrate --to=lucide` ska ge en förväntad diff och förväntade ikonfiler, också som snapshots. Lucide-ritningarna läses från `tests/Fixtures/sets/lucide-map` (varje Lucide-namn i mappningen plus `pencil`). Samma kit migrerat tillbaka till Heroicons har en egen snapshot.
 - **Render-tester:** `livewire/flux` som require-dev. Testerna kontrollerar att en skuggad `x-mark` faktiskt ritas inuti `<flux:modal>`, och att `variant="solid"` inte kastar.
 - **Mappningstester:** varje cell finns i manifestet, inga dubbletter per set, och varje F/P/K-namn täcks.
 - **Övrigt:** arch-tester och 100 % type coverage enligt skelettets regler.

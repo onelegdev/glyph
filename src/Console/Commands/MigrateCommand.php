@@ -1,0 +1,598 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Onelegdev\Icons\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Filesystem\Filesystem;
+use InvalidArgumentException;
+use Onelegdev\Icons\Console\Commands\Concerns\ScansProject;
+use Onelegdev\Icons\Lockfile;
+use Onelegdev\Icons\Mapping\IconMap;
+use Onelegdev\Icons\Migration\Change;
+use Onelegdev\Icons\Migration\Edit;
+use Onelegdev\Icons\Migration\IconFile;
+use Onelegdev\Icons\Migration\MigrationPlan;
+use Onelegdev\Icons\Migration\Rewriter;
+use Onelegdev\Icons\Migration\Status;
+use Onelegdev\Icons\Scanning\Classifier;
+use Onelegdev\Icons\Scanning\FluxInternals;
+use Onelegdev\Icons\Scanning\Reference;
+use Onelegdev\Icons\Scanning\Scanner;
+use Onelegdev\Icons\Sets\SetRepository;
+use Onelegdev\Icons\Targets\Target;
+use RuntimeException;
+use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Process\Process;
+
+use function Laravel\Prompts\confirm;
+
+/**
+ * Move every icon in a project to another set, including the ones Flux draws
+ * inside its own components.
+ *
+ * The project's own names are rewritten to the target set's, and its icons
+ * generated. The names Flux asks for are generated from the target set under
+ * the names Flux asks for, since Flux reads the application's icons ahead of
+ * its own. The plan is shown first, and nothing changes until it is accepted
+ * in a project whose files are committed, so `git diff` shows the migration
+ * and `git checkout` undoes it.
+ */
+class MigrateCommand extends Command
+{
+    use ScansProject;
+
+    protected $signature = 'icons:migrate
+        {--to= : The set to migrate to}
+        {--from= : Migrate only the icons drawn from this set}
+        {--path=* : A file or directory to migrate instead of [icons.paths]}
+        {--source= : A directory of the target set\'s SVGs to read instead of fetching it}
+        {--ref= : The version or ref of the target set to read instead of the one it pins}
+        {--offline : Read only what is already cached, and fail rather than fetch}
+        {--dry-run : Show what would change, and change nothing}
+        {--shadow-only : Rewrite no names, and draw the target set\'s icons under the names the project uses}
+        {--accept-guesses : Migrate names the map does not know to the target set\'s icon by the same name}
+        {--force : Migrate even where the files it changes are not committed to git}';
+
+    protected $description = 'Move every icon in the project, and those Flux draws itself, to another set';
+
+    public function handle(Scanner $scanner, Target $target, FluxInternals $flux, SetRepository $sets, Filesystem $files, Rewriter $rewriter): int
+    {
+        try {
+            [$to, $from] = $this->sets($sets);
+
+            $classifier = $this->laravel->make(Classifier::class);
+
+            $plan = MigrationPlan::make(
+                $classifier->classifyAll($scanner->scan($this->paths(), $target->directory())),
+                $to,
+                $this->laravel->make(IconMap::class),
+                $classifier,
+                $flux,
+                $sets->manifest($to),
+                $from,
+                (bool) $this->option('shadow-only'),
+                (bool) $this->option('accept-guesses'),
+            );
+        } catch (InvalidArgumentException $e) {
+            $this->components->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        if ($plan->conflicts !== []) {
+            foreach ($plan->conflicts as $conflict) {
+                $this->components->error($conflict);
+            }
+
+            return self::FAILURE;
+        }
+
+        $this->render($plan, $flux, $target);
+
+        if ($plan->isEmpty()) {
+            $this->newLine();
+            $this->components->info("Nothing to migrate: every icon the map or a name can carry to [{$to}] is drawn from it already.");
+
+            return self::SUCCESS;
+        }
+
+        $this->newLine();
+        $this->line('  '.$this->summary($plan));
+
+        if ($this->option('dry-run')) {
+            $this->newLine();
+            $this->components->info('Dry run: nothing was changed.');
+
+            return self::SUCCESS;
+        }
+
+        if (! $this->option('force') && ! $this->committed($plan, $target)) {
+            return self::FAILURE;
+        }
+
+        if (! confirm("Migrate the project to [{$to}]?", default: true)) {
+            $this->components->info('Nothing was changed.');
+
+            return self::SUCCESS;
+        }
+
+        // Everything is worked out before anything is written: a drawing the
+        // set lacks, or a file that changed since it was scanned, stops the
+        // migration with the project as it was.
+        try {
+            [$icons, $version] = $this->generate($plan, $sets, $target);
+            $rewritten = $rewriter->rewrite($plan->edits);
+        } catch (InvalidArgumentException|RuntimeException $e) {
+            $this->components->error($e->getMessage());
+            $this->components->info('Nothing was changed.');
+
+            return self::FAILURE;
+        }
+
+        $this->apply($plan, $icons, $version, $rewritten, $target, $files);
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * The set to migrate to, and the one set to migrate from, if any.
+     *
+     * @return array{0: string, 1: string|null}
+     */
+    private function sets(SetRepository $sets): array
+    {
+        $to = $this->text('to');
+        $from = $this->text('from');
+
+        if ($to === null) {
+            throw new InvalidArgumentException('Name the set to migrate to, like `php artisan icons:migrate --to=lucide`.');
+        }
+
+        foreach (['--to' => $to, '--from' => $from] as $option => $set) {
+            if ($set !== null && ! $sets->has($set)) {
+                throw new InvalidArgumentException("{$option} names [{$set}], which is not configured in [icons.sets].");
+            }
+        }
+
+        if ($from === $to) {
+            throw new InvalidArgumentException("--from and --to both name [{$to}], so there is nothing to migrate.");
+        }
+
+        return [$to, $from];
+    }
+
+    /**
+     * Every icon the migration writes, and the release it was read at.
+     *
+     * @return array{0: array<string, array{contents: string, digest: string}>, 1: string|null}
+     */
+    private function generate(MigrationPlan $plan, SetRepository $sets, Target $target): array
+    {
+        $generated = $plan->generated();
+
+        if ($generated === []) {
+            return [[], null];
+        }
+
+        $set = $sets->get($plan->to);
+
+        // A migration reads dozens of drawings, which is one archive rather
+        // than a request each.
+        $source = $sets->source($set, $this->text('source'), $this->text('ref'), (bool) $this->option('offline'), whole: true);
+
+        $icons = [];
+        $missing = [];
+
+        foreach ($generated as $file) {
+            $cells = $target->cells($set, $source, $file->drawing);
+
+            if ($cells === []) {
+                $missing[] = $file->drawing;
+
+                continue;
+            }
+
+            $icons[$file->name] = [
+                'contents' => $target->render($set, $source, $cells, $file->class),
+                'digest' => Lockfile::digest($source, $cells),
+            ];
+        }
+
+        if ($missing !== []) {
+            $missing = array_values(array_unique($missing));
+
+            throw new RuntimeException("[{$set->name}] has no drawing for [".implode('], [', $missing).'], which the migration needs. Check the names in [icons.map] against the release the set pins.');
+        }
+
+        return [$icons, $source->version()];
+    }
+
+    /**
+     * Write the icons, rewrite the names, remove what nothing uses, and make
+     * the target set the application's.
+     *
+     * @param  array<string, array{contents: string, digest: string}>  $icons
+     * @param  array<string, string>  $rewritten
+     */
+    private function apply(MigrationPlan $plan, array $icons, ?string $version, array $rewritten, Target $target, Filesystem $files): void
+    {
+        $lock = Lockfile::read($files, $target->lockPath());
+
+        foreach ($plan->generated() as $file) {
+            $path = $target->path($file->name);
+
+            $files->ensureDirectoryExists(dirname($path));
+            $files->put($path, $icons[$file->name]['contents']);
+
+            $lock->put($file->name, $plan->to, $version, $icons[$file->name]['digest'], $file->drawing);
+        }
+
+        foreach ($rewritten as $path => $contents) {
+            $files->put($path, $contents);
+        }
+
+        foreach ($plan->removed() as $name) {
+            $files->delete($target->path($name));
+
+            $lock->forget($name);
+        }
+
+        if ($plan->generated() !== [] || $plan->removed() !== []) {
+            $lock->save();
+        }
+
+        $this->adopt($plan->to);
+
+        if ($this->callSilently('view:clear') !== self::SUCCESS) {
+            $this->components->warn('The compiled views could not be cleared. Run `php artisan view:clear`, or what renders may still be the old icons.');
+        }
+
+        $this->newLine();
+        $this->components->info("Migrated to [{$plan->to}]. Review it with `git diff`.");
+
+        $this->warnings($plan);
+    }
+
+    /**
+     * Whether every file the migration changes is committed to git, and if
+     * not, why not.
+     */
+    private function committed(MigrationPlan $plan, Target $target): bool
+    {
+        $paths = [...array_keys($plan->edits), $target->directory()];
+        $config = $this->laravel->configPath('icons.php');
+
+        if (is_file($config)) {
+            $paths[] = $config;
+        }
+
+        // From the project's root, which is where git runs, so a path reached
+        // through a link reads as the same path.
+        $paths = array_map($this->relative(...), $paths);
+
+        $process = new Process(['git', 'status', '--porcelain', '--untracked-files=all', '--', ...$paths], $this->laravel->basePath());
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            $this->components->error('The files the migration changes are not in a git repository, or git could not be run, so there would be nothing to undo the migration with. Commit the project to git first, or pass --force.');
+
+            return false;
+        }
+
+        $changed = array_values(array_filter(
+            explode("\n", str_replace("\r", '', $process->getOutput())),
+            fn (string $line): bool => trim($line) !== '',
+        ));
+
+        if ($changed === []) {
+            return true;
+        }
+
+        $this->components->error('Files the migration changes have changes that are not committed. Commit or stash them first, so `git diff` shows the migration alone and `git checkout` undoes it, or pass --force.');
+        $this->components->bulletList(array_map(fn (string $line): string => OutputFormatter::escape(substr($line, 3)), $changed));
+
+        return false;
+    }
+
+    /**
+     * Make the target set the application's, in its published config.
+     */
+    private function adopt(string $to): void
+    {
+        $was = config('icons.set');
+
+        config(['icons.set' => $to]);
+
+        $path = $this->laravel->configPath('icons.php');
+
+        if (! is_file($path)) {
+            if ($was !== $to) {
+                $this->components->warn("[icons.set] is still the package's default. Publish the config with `php artisan vendor:publish --tag=icons-config` and set it to [{$to}].");
+            }
+
+            return;
+        }
+
+        $contents = (string) file_get_contents($path);
+
+        // Only a name that is safe to write between quotes in PHP.
+        if (preg_match('/^[a-z0-9_-]+$/', $to) !== 1) {
+            $this->components->warn("Set [icons.set] to [{$to}] in config/icons.php.");
+
+            return;
+        }
+
+        $updated = preg_replace('/([\'"]set[\'"]\s*=>\s*)([\'"])[a-z0-9_-]*\2/', '${1}\''.$to.'\'', $contents, 1, $count);
+
+        if (! is_string($updated) || $count !== 1) {
+            $this->components->warn("Set [icons.set] to [{$to}] in config/icons.php. It is not a plain string there, so it was left as it is.");
+
+            return;
+        }
+
+        if ($updated !== $contents) {
+            file_put_contents($path, $updated);
+        }
+    }
+
+    private function summary(MigrationPlan $plan): string
+    {
+        $parts = [
+            'Rewrites '.$plan->rewrites().' name(s) in '.count($plan->edits).' file(s)',
+            'writes '.count($plan->generated()).' icon file(s)',
+            'removes '.count($plan->removed()),
+        ];
+
+        return implode(', ', $parts).'.';
+    }
+
+    /**
+     * What the migration left for a person, said again after it ran.
+     */
+    private function warnings(MigrationPlan $plan): void
+    {
+        $guesses = $this->names($plan->changes, fn (Change $change): bool => $change->status === Status::Guess && ! $change->migrates);
+        $missing = $this->names($plan->changes, fn (Change $change): bool => $change->status === Status::Missing);
+        $dynamic = $this->names($plan->changes, fn (Change $change): bool => $change->renames() && $change->dynamic() > 0);
+
+        if ($guesses !== '') {
+            $this->components->warn("Left as they are, since the map does not know them: {$guesses}. --accept-guesses migrates each to [{$plan->to}]'s icon by the same name.");
+        }
+
+        if ($missing !== '') {
+            $this->components->warn("[{$plan->to}] has nothing for {$missing}, so they are drawn as before.");
+        }
+
+        if ($dynamic !== '') {
+            $this->components->warn("Expressions and arrays still name {$dynamic} by the old name, since only a person can tell what reaches Flux. Change them by hand, as listed above.");
+        }
+
+        if ($plan->unused !== []) {
+            $this->components->warn('Nothing uses '.implode(', ', $plan->unused).' any more. They were not written by this package, so they were kept.');
+        }
+    }
+
+    /**
+     * @param  array<string, Change>  $changes
+     * @param  callable(Change): bool  $filter
+     */
+    private function names(array $changes, callable $filter): string
+    {
+        return implode(', ', array_keys(array_filter($changes, $filter)));
+    }
+
+    private function render(MigrationPlan $plan, FluxInternals $flux, Target $target): void
+    {
+        $to = $plan->to;
+        $heading = ucfirst($to);
+
+        $migrating = array_filter($plan->changes, fn (Change $change): bool => $change->migrates);
+
+        if ($migrating !== []) {
+            $this->section("Moving to [{$to}]".($plan->shadowOnly ? ', drawn under the names the project uses' : ''));
+
+            $this->table(['Icon', 'Set', $heading, 'Uses'], array_map(fn (Change $change): array => [
+                $change->name,
+                $change->set,
+                $change->target.($change->status === Status::Guess ? ' (guess)' : ''),
+                $this->uses($change),
+            ], array_values($migrating)));
+        }
+
+        $guesses = array_filter($plan->changes, fn (Change $change): bool => $change->status === Status::Guess && ! $change->migrates);
+
+        if ($guesses !== []) {
+            $this->section('Guesses, which --accept-guesses migrates');
+
+            $this->table(['Icon', 'Set', 'Guess', 'Uses'], array_map(fn (Change $change): array => [
+                $change->name,
+                $change->set,
+                (string) $change->target,
+                $this->uses($change),
+            ], array_values($guesses)));
+        }
+
+        $missing = array_filter($plan->changes, fn (Change $change): bool => $change->status === Status::Missing);
+
+        if ($missing !== []) {
+            $this->section("Not in [{$to}], so drawn as before");
+
+            $this->table(['Icon', 'Set', 'Concept', 'Uses'], array_map(fn (Change $change): array => [
+                $change->name,
+                $change->set,
+                $change->concept->key ?? '-',
+                $this->uses($change),
+            ], array_values($missing)));
+        }
+
+        $left = array_filter($plan->changes, fn (Change $change): bool => in_array($change->status, [Status::Unchanged, Status::Custom, Status::Skipped], true));
+
+        if ($left !== []) {
+            $this->section('Left as they are');
+
+            foreach ($left as $change) {
+                $this->components->twoColumnDetail($change->name, match ($change->status) {
+                    Status::Unchanged => "already {$change->set}",
+                    Status::Custom => $change->set === Classifier::CUSTOM ? 'custom' : 'its own file, which credits no set',
+                    default => "{$change->set}, not {$plan->from}",
+                });
+            }
+        }
+
+        $this->renderDynamic($plan);
+        $this->renderFlux($plan, $flux);
+        $this->renderFiles($plan, $target);
+        $this->renderEdits($plan);
+    }
+
+    private function renderDynamic(MigrationPlan $plan): void
+    {
+        if ($plan->dynamic === []) {
+            return;
+        }
+
+        $this->section('Dynamic references, which are not rewritten: change them by hand');
+
+        /** @var array<string, array{reference: Reference, names: list<string>}> $grouped */
+        $grouped = [];
+
+        foreach ($plan->dynamic as $reference) {
+            $key = $reference->file."\0".$reference->line."\0".$reference->expression;
+
+            $grouped[$key] ??= ['reference' => $reference, 'names' => []];
+
+            if ($reference->name !== null) {
+                $grouped[$key]['names'][] = $reference->name;
+            }
+        }
+
+        foreach ($grouped as ['reference' => $reference, 'names' => $names]) {
+            $this->components->twoColumnDetail(
+                OutputFormatter::escape($this->relative($reference->file).':'.$reference->line),
+                OutputFormatter::escape((string) $reference->expression),
+            );
+
+            $suggestions = array_map(function (string $name) use ($plan): string {
+                $change = $plan->changes[$name];
+
+                return match (true) {
+                    $change->renames() => "{$name} → {$change->target}",
+                    $change->migrates, $change->status === Status::Unchanged => "{$name} stays",
+                    $change->status === Status::Guess => "{$name} → {$change->target} (guess)",
+                    default => "{$name}: nothing in [{$plan->to}]",
+                };
+            }, array_values(array_unique($names)));
+
+            if ($suggestions !== []) {
+                $this->line('  <fg=gray>⤷ '.OutputFormatter::escape(implode(', ', $suggestions)).'</>');
+            }
+        }
+    }
+
+    private function renderFlux(MigrationPlan $plan, FluxInternals $flux): void
+    {
+        if ($plan->flux !== []) {
+            $this->section('Drawn by name inside Flux, under the names Flux asks for');
+
+            $this->table(['Icon', 'Used by', 'Set', ucfirst($plan->to)], array_map(fn (Change $change): array => [
+                $change->name,
+                implode(', ', array_intersect($change->concept->usedBy ?? [], $flux->packages())),
+                $change->set,
+                match ($change->status) {
+                    Status::Mapped => (string) $change->target,
+                    Status::Skipped => "- (stays {$change->set})",
+                    default => "- (none, stays {$change->set})",
+                },
+            ], array_values($plan->flux)));
+        }
+
+        $inline = [];
+
+        foreach ($flux->inline() as $package => $components) {
+            foreach ($components as $component => $draws) {
+                $inline["{$package} {$component}"] = $draws;
+            }
+        }
+
+        if ($inline !== []) {
+            $this->section('Drawn inline by Flux, which no icon file reaches');
+
+            foreach ($inline as $component => $draws) {
+                $this->components->twoColumnDetail($component, $draws);
+            }
+        }
+    }
+
+    private function renderFiles(MigrationPlan $plan, Target $target): void
+    {
+        $rows = [];
+
+        foreach ($plan->files as $file) {
+            $draws = "{$plan->to} {$file->drawing}".($file->flux ? ', for Flux' : '');
+
+            $row = match ($file->action) {
+                IconFile::WRITE => ['write', $draws],
+                IconFile::REPLACE => ["replace {$file->replaces}", $draws],
+                IconFile::REMOVE => ["remove {$file->replaces}", 'Flux draws it'],
+                IconFile::KEEP => ['keep', "somebody's own drawing"],
+                default => null,
+            };
+
+            if ($row !== null) {
+                $rows[$file->name] = [$file->name, ...$row];
+            }
+        }
+
+        foreach ($plan->removals as $name) {
+            $rows[$name] = [$name, 'remove', 'nothing uses it'];
+        }
+
+        foreach ($plan->unused as $name) {
+            $rows[$name] = [$name, 'keep', 'nothing uses it, but this package did not write it'];
+        }
+
+        if ($rows === []) {
+            return;
+        }
+
+        ksort($rows, SORT_STRING);
+
+        $this->section('Icon files in '.$this->relative($target->directory()));
+
+        $this->table(['Icon', 'Change', 'Draws'], array_values($rows));
+    }
+
+    private function renderEdits(MigrationPlan $plan): void
+    {
+        if ($plan->edits === []) {
+            return;
+        }
+
+        $this->section('Names rewritten, by file');
+
+        $this->table(['File', 'Names', 'Rewrites'], array_map(fn (string $file, array $edits): array => [
+            $this->relative($file),
+            (string) count($edits),
+            implode(', ', array_unique(array_map(fn (Edit $edit): string => "{$edit->from} → {$edit->to}", $edits))),
+        ], array_keys($plan->edits), array_values($plan->edits)));
+    }
+
+    private function uses(Change $change): string
+    {
+        $dynamic = $change->dynamic();
+
+        return $dynamic > 0 ? "{$change->uses()} ({$dynamic} dynamic)" : (string) $change->uses();
+    }
+
+    /**
+     * An option's value, or null where it was not given.
+     */
+    private function text(string $option): ?string
+    {
+        $value = $this->option($option);
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+}

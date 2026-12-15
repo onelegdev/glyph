@@ -132,7 +132,7 @@ final class FluxTarget implements Target
     /**
      * @param  array<string, array{path: string, size: int}>  $cells
      */
-    public function render(IconSet $set, IconSource $source, array $cells): string
+    public function render(IconSet $set, IconSource $source, array $cells, ?string $class = null): string
     {
         $drawings = [];
 
@@ -153,6 +153,7 @@ final class FluxTarget implements Target
             '',
             '@php',
             "\$classes = Flux::classes('shrink-0')",
+            ...($class === null ? [] : ["    ->add('".addcslashes($class, "'\\")."')"]),
             '    ->add(match ($variant) {',
             "        'mini' => '[:where(&)]:size-5',",
             "        'micro' => '[:where(&)]:size-4',",

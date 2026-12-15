@@ -280,3 +280,10 @@ it('leaves compiled views alone when it wrote nothing', function () {
 
     expect($compiled.'/fresh.php')->toBeFile();
 });
+
+it('adds what an icon needs whichever set draws it, like the spin of a spinner', function () {
+    $this->artisan('icons:add', ['icons' => ['lucide.loader-circle', 'lucide.bell'], '--from' => fixture('sets/lucide')])->assertSuccessful();
+
+    expect(written('loader-circle'))->toContain("    ->add('animate-spin')\n")
+        ->and(written('bell'))->not->toContain('animate-spin');
+});

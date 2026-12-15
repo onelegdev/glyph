@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use Onelegdev\Icons\Lockfile;
+use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Sets\IconSet;
 use Onelegdev\Icons\Sets\SetRepository;
 use Onelegdev\Icons\Sources\IconSource;
@@ -46,8 +47,16 @@ class AddCommand extends Command
 
     private int $written = 0;
 
+    /**
+     * The map, read once a run for the classes a concept's icon needs.
+     */
+    private ?IconMap $map = null;
+
     public function handle(SetRepository $sets, Target $target, Filesystem $files): int
     {
+        $this->written = 0;
+        $this->map = null;
+
         try {
             $groups = $this->groups($sets);
         } catch (InvalidArgumentException $e) {
@@ -262,7 +271,13 @@ class AddCommand extends Command
         }
 
         try {
-            $component = $target->render($set, $source, $cells);
+            // What the icon needs whichever set draws it, like a spinner's
+            // `animate-spin`.
+            $this->map ??= $this->laravel->make(IconMap::class);
+
+            $class = $this->map->concept($set->name, $name)?->class;
+
+            $component = $target->render($set, $source, $cells, $class);
         } catch (InvalidArgumentException $e) {
             $this->components->twoColumnDetail($name, '<fg=red>refused</>');
             $this->components->error($e->getMessage());

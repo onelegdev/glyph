@@ -6,6 +6,7 @@ namespace Onelegdev\Icons\Console\Commands;
 
 use Illuminate\Console\Command;
 use InvalidArgumentException;
+use Onelegdev\Icons\Console\Commands\Concerns\ScansProject;
 use Onelegdev\Icons\Mapping\IconMap;
 use Onelegdev\Icons\Scanning\Classifier;
 use Onelegdev\Icons\Scanning\FluxInternals;
@@ -31,6 +32,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class ScanCommand extends Command
 {
+    use ScansProject;
+
     protected $signature = 'icons:scan
         {--path=* : A file or directory to scan instead of [icons.paths]}
         {--json : Print the report as JSON, for CI}';
@@ -64,38 +67,6 @@ class ScanCommand extends Command
         $this->render($report);
 
         return self::SUCCESS;
-    }
-
-    /**
-     * The paths to scan: those given, from the project's root, or
-     * `icons.paths`.
-     *
-     * @return list<string>
-     */
-    private function paths(): array
-    {
-        /** @var list<string> $given */
-        $given = (array) $this->option('path');
-
-        if ($given === []) {
-            $configured = config('icons.paths');
-
-            return array_values(array_filter(is_array($configured) ? $configured : [], is_string(...)));
-        }
-
-        $paths = [];
-
-        foreach ($given as $path) {
-            $absolute = preg_match('~^(?:/|\\\\|[A-Za-z]:[/\\\\])~', $path) === 1 ? $path : $this->laravel->basePath($path);
-
-            if (! file_exists($absolute)) {
-                throw new InvalidArgumentException("[{$path}] is not a file or directory to scan.");
-            }
-
-            $paths[] = $absolute;
-        }
-
-        return $paths;
     }
 
     /**
@@ -144,7 +115,7 @@ class ScanCommand extends Command
             $icons[$name] ??= [
                 'name' => $name,
                 'set' => $set,
-                'concept' => $map->concept($set, $name)?->key,
+                'concept' => $map->concept($set, $classifier->drawing($name))?->key,
                 'drawn_by' => $classifier->drawnBy($name),
                 'uses' => 0,
                 'dynamic' => 0,
@@ -285,24 +256,5 @@ class ScanCommand extends Command
             $this->newLine();
             $this->components->warn(count($missing).' icon(s) have no file and are not drawn by Flux, so they render nothing: '.implode(', ', $missing).'.');
         }
-    }
-
-    private function section(string $title): void
-    {
-        $this->newLine();
-        $this->line("  <options=bold>{$title}</>");
-        $this->newLine();
-    }
-
-    /**
-     * A path from the project's root where it is inside it, with forward
-     * slashes, so a report reads the same on every machine.
-     */
-    private function relative(string $file): string
-    {
-        $file = str_replace('\\', '/', $file);
-        $base = rtrim(str_replace('\\', '/', $this->laravel->basePath()), '/').'/';
-
-        return str_starts_with($file, $base) ? substr($file, strlen($base)) : $file;
     }
 }

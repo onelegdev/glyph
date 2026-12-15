@@ -14,11 +14,17 @@ use Onelegdev\Icons\Sources\IconSource;
  * and a digest of the drawings. It is how a later run tells an icon this
  * package generated from one somebody drew by hand, and whether upstream has
  * moved since.
+ *
+ * An icon written under another name than the set draws it by, the way a
+ * migration writes Lucide's `x` as the `x-mark` Flux asks for, also records
+ * the set's own name for it.
+ *
+ * @phpstan-type Entry array{set: string, name?: string, version?: string, digest: string}
  */
 final class Lockfile
 {
     /**
-     * @param  array<string, array{set: string, version?: string, digest: string}>  $icons
+     * @param  array<string, Entry>  $icons
      */
     private function __construct(
         private readonly Filesystem $files,
@@ -38,6 +44,7 @@ final class Lockfile
             if (is_array($entry) && is_string($entry['set'] ?? null) && is_string($entry['digest'] ?? null)) {
                 $icons[(string) $name] = array_filter([
                     'set' => $entry['set'],
+                    'name' => is_string($entry['name'] ?? null) ? $entry['name'] : null,
                     'version' => is_string($entry['version'] ?? null) ? $entry['version'] : null,
                     'digest' => $entry['digest'],
                 ], fn (?string $value): bool => $value !== null);
@@ -50,7 +57,7 @@ final class Lockfile
     /**
      * What was recorded for one icon, if this package wrote it.
      *
-     * @return array{set: string, version?: string, digest: string}|null
+     * @return Entry|null
      */
     public function get(string $name): ?array
     {
@@ -60,16 +67,45 @@ final class Lockfile
     /**
      * Record one icon. A null version is a set read from a directory, which is
      * a release of nothing.
+     *
+     * @param  string|null  $drawing  The set's own name for the drawing, where the icon is written under another.
      */
-    public function put(string $name, string $set, ?string $version, string $digest): void
+    public function put(string $name, string $set, ?string $version, string $digest, ?string $drawing = null): void
     {
-        $this->icons[$name] = $version === null
-            ? ['set' => $set, 'digest' => $digest]
-            : ['set' => $set, 'version' => $version, 'digest' => $digest];
+        $entry = ['set' => $set];
+
+        if ($drawing !== null && $drawing !== $name) {
+            $entry['name'] = $drawing;
+        }
+
+        if ($version !== null) {
+            $entry['version'] = $version;
+        }
+
+        $entry['digest'] = $digest;
+
+        $this->icons[$name] = $entry;
     }
 
+    /**
+     * Forget one icon, whose file is gone.
+     */
+    public function forget(string $name): void
+    {
+        unset($this->icons[$name]);
+    }
+
+    /**
+     * Write what is recorded, or remove the lockfile once nothing is.
+     */
     public function save(): void
     {
+        if ($this->icons === []) {
+            $this->files->delete($this->path);
+
+            return;
+        }
+
         ksort($this->icons, SORT_STRING);
 
         $this->files->ensureDirectoryExists(dirname($this->path));

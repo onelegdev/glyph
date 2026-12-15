@@ -43,6 +43,7 @@ interface Target
      * The component for one icon, from the cells `cells()` resolved.
      *
      * @param  array<string, array{path: string, size: int}>  $cells
+     * @param  string|null  $class  Classes the icon needs whichever set draws it, like the `animate-spin` of a spinner.
      */
-    public function render(IconSet $set, IconSource $source, array $cells): string;
+    public function render(IconSet $set, IconSource $source, array $cells, ?string $class = null): string;
 }
