@@ -252,3 +252,11 @@ it('has no manifest for a set the package does not ship one for', function () {
 it('refuses to place a manifest outside its directory', function () {
     app(SetRepository::class)->manifestPath('../hero');
 })->throws(InvalidArgumentException::class, '[../hero] cannot name a manifest.');
+
+it('reads each manifest once, however often it is asked for', function () {
+    $sets = app(SetRepository::class);
+
+    expect($sets->manifest('hero'))->toBe($sets->manifest('hero'))
+        ->and($sets->manifests()['hero'])->toBe($sets->manifest('hero'))
+        ->and(Icons::map())->not->toBe(Icons::map());
+});

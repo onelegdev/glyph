@@ -16,16 +16,24 @@ use Onelegdev\Icons\Sources\NpmSource;
  *
  * Config is read on every call rather than once, so a set changed at run time
  * (by a test, or by `icons:migrate` writing `icons.set`) is the set used.
+ * Manifests are the package's own files, so each is read once per process.
  */
-final readonly class SetRepository
+final class SetRepository
 {
     /**
      * A set name that can be a file name: the package's own sets all are.
      */
     private const string FILE_NAME = '/^[a-z0-9][a-z0-9_-]*$/';
 
+    /**
+     * Each manifest read so far, null where the package ships none.
+     *
+     * @var array<string, Manifest|null>
+     */
+    private array $manifests = [];
+
     public function __construct(
-        private Filesystem $files,
+        private readonly Filesystem $files,
     ) {}
 
     /**
@@ -141,6 +149,15 @@ final readonly class SetRepository
             return null;
         }
 
+        if (array_key_exists($name, $this->manifests)) {
+            return $this->manifests[$name];
+        }
+
+        return $this->manifests[$name] = $this->readManifest($name);
+    }
+
+    private function readManifest(string $name): ?Manifest
+    {
         $path = $this->manifestPath($name);
 
         if (! $this->files->isFile($path)) {
