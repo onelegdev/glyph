@@ -366,6 +366,34 @@ it('leaves nothing in the cache when unpacking fails halfway', function () use (
     expect(glob($this->cache.'/pub/*'))->toBe([]);
 });
 
+it('reads one drawing afresh after an archive failed to unpack', function () use ($svg) {
+    githubSet('master');
+
+    $commit = '9c8f0a1de2b34c5d6e7f8091a2b3c4d5e6f70819';
+
+    // An archive cut short: it fetches, then cannot be unpacked.
+    Http::fake([
+        'codeload.github.com/*' => Http::response(substr(tarball(['optimized/24/outline/check.svg' => $svg], 'heroicons-master/'), 0, 40)),
+        'api.github.com/repos/tailwindlabs/heroicons/commits/master' => Http::response($commit),
+        "raw.githubusercontent.com/tailwindlabs/heroicons/{$commit}/optimized/24/outline/check.svg" => Http::response($svg),
+        'raw.githubusercontent.com/*' => Http::response('', 404),
+    ]);
+
+    $this->artisan('icons:add', ['--set' => 'gh'])
+        ->expectsOutputToContain('could not be read')
+        ->assertFailed();
+
+    expect(glob($this->cache.'/gh/*'))->not->toContain($this->cache.'/gh/master');
+
+    $this->artisan('icons:add', ['icons' => ['gh.check']])->assertSuccessful();
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/optimized/24/outline/check.svg'));
+
+    expect($this->cache.'/gh/master.json')->toBeFile()
+        ->and(json_decode((string) file_get_contents($this->cache.'/gh/master.json'), true)['complete'])->toBeFalse()
+        ->and($this->icons.'/check.blade.php')->toBeFile();
+});
+
 it('replaces drawings fetched one at a time with the whole set, and leaves nothing else behind', function () {
     githubSet('master');
 
