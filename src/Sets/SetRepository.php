@@ -141,6 +141,7 @@ final class SetRepository
                 // The pin says what the set's own ref is, and nothing about
                 // another one asked for with --ref.
                 $version === null ? $set->commit : null,
+                $this->githubToken(),
             );
         }
 
@@ -223,6 +224,16 @@ final class SetRepository
         $cache = $this->config->get('icons.cache');
 
         return is_string($cache) && $cache !== '' ? rtrim($cache, '/') : storage_path('framework/icons');
+    }
+
+    /**
+     * The token for GitHub's API, where one is configured.
+     */
+    private function githubToken(): ?string
+    {
+        $token = $this->config->get('icons.github_token');
+
+        return is_string($token) && $token !== '' ? $token : null;
     }
 
     /**

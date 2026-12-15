@@ -36,6 +36,7 @@ final class GitHubSource extends ArchiveSource
      * @param  string  $repo  `owner/name` on GitHub.
      * @param  string  $ref  A tag, a branch or a commit.
      * @param  string|null  $pinned  The commit `$ref` must be, where the config pins one.
+     * @param  string|null  $token  A token for GitHub's API, which allows 60 requests an hour without one.
      */
     public function __construct(
         Filesystem $files,
@@ -48,6 +49,7 @@ final class GitHubSource extends ArchiveSource
         bool $whole = false,
         bool $flatten = false,
         private readonly ?string $pinned = null,
+        private readonly ?string $token = null,
     ) {
         if (preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~', $repo) !== 1 || str_contains($repo, '..')) {
             throw new InvalidArgumentException("Icon set [{$set}] reads the repository [{$repo}], which is not an [owner/name] on GitHub.");
@@ -258,11 +260,19 @@ final class GitHubSource extends ArchiveSource
             return null;
         }
 
+        $request = Http::withHeaders([
+            'User-Agent' => 'onelegdev/icons',
+            'Accept' => 'application/vnd.github.sha',
+        ])->timeout(15);
+
+        // Only the API counts requests against an address, so only the API
+        // is sent the token.
+        if ($this->token !== null && $this->token !== '') {
+            $request = $request->withToken($this->token);
+        }
+
         try {
-            $response = Http::withHeaders([
-                'User-Agent' => 'onelegdev/icons',
-                'Accept' => 'application/vnd.github.sha',
-            ])->timeout(15)->get("https://api.github.com/repos/{$this->repo}/commits/".self::encode($this->reference));
+            $response = $request->get("https://api.github.com/repos/{$this->repo}/commits/".self::encode($this->reference));
         } catch (Throwable) {
             return null;
         }

@@ -580,6 +580,46 @@ it('encodes a ref with a slash as path segments in every URL', function () {
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.github.com/repos/tailwindlabs/heroicons/commits/feature/a%2Bb');
 });
 
+it('sends the configured token to the GitHub API and nowhere else', function () {
+    githubSet('master');
+
+    config(['icons.github_token' => 'ghp_test']);
+
+    $commit = '9c8f0a1de2b34c5d6e7f8091a2b3c4d5e6f70819';
+
+    Http::fake([
+        "raw.githubusercontent.com/tailwindlabs/heroicons/{$commit}/optimized/24/outline/check.svg" => Http::response('<svg viewBox="0 0 24 24" fill="none"><path d="M0 0"/></svg>'),
+        'raw.githubusercontent.com/*' => Http::response('', 404),
+        'api.github.com/*' => Http::response($commit),
+    ]);
+
+    $this->artisan('icons:add', ['icons' => ['gh.check']])->assertSuccessful();
+
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://api.github.com/')
+        && $request->header('Authorization') === ['Bearer ghp_test']);
+
+    Http::assertNotSent(fn (Request $request): bool => ! str_starts_with($request->url(), 'https://api.github.com/')
+        && $request->hasHeader('Authorization'));
+});
+
+it('asks the GitHub API without a token where none is configured', function () {
+    githubSet('master');
+
+    config(['icons.github_token' => '']);
+
+    $commit = '9c8f0a1de2b34c5d6e7f8091a2b3c4d5e6f70819';
+
+    Http::fake([
+        "raw.githubusercontent.com/tailwindlabs/heroicons/{$commit}/optimized/24/outline/check.svg" => Http::response('<svg viewBox="0 0 24 24" fill="none"><path d="M0 0"/></svg>'),
+        'raw.githubusercontent.com/*' => Http::response('', 404),
+        'api.github.com/*' => Http::response($commit),
+    ]);
+
+    $this->artisan('icons:add', ['icons' => ['gh.check']])->assertSuccessful();
+
+    Http::assertNotSent(fn (Request $request): bool => $request->hasHeader('Authorization'));
+});
+
 it('refuses a repository that is not an owner and a name', function (string $repo) {
     githubSet();
 

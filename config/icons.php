@@ -48,6 +48,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | GitHub Token
+    |--------------------------------------------------------------------------
+    |
+    | A set read from GitHub asks GitHub's API which commit its ref is. The
+    | API allows 60 requests an hour to an address that sends no token, which
+    | a shared CI runner can use up. Any token works, with no scopes, and it
+    | is sent to `api.github.com` only.
+    |
+    */
+
+    'github_token' => env('GITHUB_TOKEN'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Scan Paths
     |--------------------------------------------------------------------------
     |

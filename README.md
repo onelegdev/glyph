@@ -61,6 +61,8 @@ Sets are fetched from npm or GitHub, without npm itself, cached in `storage/fram
 
 A set read from GitHub also records the commit its tag pointed at. If the tag is later moved to another commit, `icons:add`, `icons:status` and `icons:migrate` refuse to read it until you pin the commit you trust on the set in `config/icons.php`, with `'commit' => '<40-character sha>'` next to `ref`. A pinned set is always fetched at that commit.
 
+To learn that commit, a set read from GitHub asks GitHub's API, which allows 60 requests an hour without a token. Set `GITHUB_TOKEN` in `.env` (any token, no scopes needed) to raise the limit, on a shared CI runner say. It is sent to `api.github.com` only.
+
 ### Sets
 
 ```bash
