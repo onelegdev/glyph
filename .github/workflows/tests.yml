@@ -56,9 +56,9 @@ jobs:
           - laravel: 13.*
             testbench: 11.*
         exclude:
-          # Pest cannot be installed for Laravel 12 on PHP 8.6: Pest 4 needs a
-          # Paratest that stops at PHP 8.5, and Pest 5 needs Symfony 8, which
-          # Laravel 12 does not allow. Put it back when one of them moves.
+          # Laravel 12 supports PHP 8.2 to 8.5, and Pest cannot be installed for
+          # it on PHP 8.6: Pest 4 needs a Paratest that stops at PHP 8.5, and
+          # Pest 5 needs Symfony 8, which Laravel 12 does not allow.
           - php: 8.6
             laravel: 12.*
 
