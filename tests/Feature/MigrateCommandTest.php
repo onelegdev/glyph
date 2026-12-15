@@ -658,6 +658,41 @@ it('refuses to migrate files that git ignores', function () {
         ->assertFailed();
 });
 
+it('migrates beside a file git ignores that it does not change', function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+    $options = ['--to' => 'lucide', '--path' => ['resources/views'], '--source' => fixture('sets/lucide-map')];
+
+    app()->setBasePath($project);
+
+    file_put_contents($project.'/.gitignore', ".DS_Store\n");
+    git($project, 'init', '--quiet');
+    git($project, 'add', '.');
+    git($project, 'commit', '--quiet', '-m', 'Starter kit');
+
+    touch(config('glyph.path').'/.DS_Store');
+
+    $this->artisan('glyph:migrate', $options)
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->assertSuccessful();
+});
+
+it('refuses to write icons into a directory git ignores', function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+    $options = ['--to' => 'lucide', '--path' => ['resources/views'], '--source' => fixture('sets/lucide-map')];
+
+    app()->setBasePath($project);
+
+    file_put_contents($project.'/.gitignore', "/resources/views/flux/icon/\n");
+    git($project, 'init', '--quiet');
+    git($project, 'add', '.');
+    git($project, 'commit', '--quiet', '-m', 'Starter kit');
+
+    $this->artisan('glyph:migrate', $options)
+        ->expectsOutputToContain('have changes that are not committed')
+        ->expectsOutputToContain('resources/views/flux/icon/')
+        ->assertFailed();
+});
+
 it('stops before changing anything when the set has no drawing it needs', function () {
     $project = copiedKit('starter-kit', $this->workspace());
 

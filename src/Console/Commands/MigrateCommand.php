@@ -296,32 +296,35 @@ class MigrateCommand extends Command
      */
     private function committed(MigrationPlan $plan, Target $target): bool
     {
-        $paths = [...array_keys($plan->edits), $target->directory()];
         $config = $this->laravel->configPath('glyph.php');
+        $config = is_file($config) ? [$config] : [];
 
-        if (is_file($config)) {
-            $paths[] = $config;
-        }
+        // Every file the migration writes over, writes or deletes.
+        $touched = [
+            ...array_keys($plan->edits),
+            ...array_map(fn (IconFile $file): string => $target->path($file->name), $plan->generated()),
+            ...array_map($target->path(...), $plan->removed()),
+            ...($plan->generated() !== [] || $plan->removed() !== [] ? [$target->lockPath()] : []),
+            ...$config,
+        ];
 
-        // From the project's root, which is where git runs, so a path reached
-        // through a link reads as the same path.
-        $paths = array_map($this->relative(...), $paths);
+        // The whole icon directory, so a `git clean` of it after the
+        // migration takes nothing of somebody's own with it.
+        $status = $this->status([...array_keys($plan->edits), $target->directory(), ...$config]);
 
-        // Ignored files count as not committed too: git has nothing to put
-        // them back from either.
-        $process = new Process(['git', 'status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--', ...$paths], $this->laravel->basePath());
-        $process->run();
+        // Ignored files count as not committed too where the migration
+        // changes one: git has nothing to put them back from either. Only
+        // those, since a `.DS_Store` beside the icons is ignored as well, and
+        // the migration leaves it be.
+        $ignored = $status === null ? null : $this->status($touched, ignored: true);
 
-        if (! $process->isSuccessful()) {
+        if ($status === null || $ignored === null) {
             $this->components->error('The files the migration changes are not in a git repository, or git could not be run, so there would be nothing to undo the migration with. Commit the project to git first, or pass --allow-dirty.');
 
             return false;
         }
 
-        $changed = array_values(array_filter(
-            explode("\n", str_replace("\r", '', $process->getOutput())),
-            fn (string $line): bool => trim($line) !== '',
-        ));
+        $changed = [...$status, ...array_filter($ignored, fn (string $line): bool => str_starts_with($line, '!! '))];
 
         if ($changed === []) {
             return true;
@@ -331,6 +334,37 @@ class MigrateCommand extends Command
         $this->components->bulletList(array_map(fn (string $line): string => OutputFormatter::escape(substr($line, 3)), $changed));
 
         return false;
+    }
+
+    /**
+     * What `git status` says about some paths, a line each, or null where git
+     * could not say.
+     *
+     * Paths go from the project's root, which is where git runs, so a path
+     * reached through a link reads as the same path. A path inside a directory
+     * git ignores is reported as that directory.
+     *
+     * @param  list<string>  $paths
+     * @return list<string>|null
+     */
+    private function status(array $paths, bool $ignored = false): ?array
+    {
+        $process = new Process([
+            'git', 'status', '--porcelain', '--untracked-files=all',
+            ...($ignored ? ['--ignored=matching'] : []),
+            '--', ...array_map($this->relative(...), $paths),
+        ], $this->laravel->basePath());
+
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            return null;
+        }
+
+        return array_values(array_filter(
+            explode("\n", str_replace("\r", '', $process->getOutput())),
+            fn (string $line): bool => trim($line) !== '',
+        ));
     }
 
     /**
