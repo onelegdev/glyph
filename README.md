@@ -59,6 +59,8 @@ php artisan icons:add --set=phosphor
 
 Sets are fetched from npm or GitHub, without npm itself, cached in `storage/framework/icons`, and checked against the registry's integrity hash where it states one. What was written, from which set and release, is recorded in `resources/views/flux/icon/.icons.lock.json`.
 
+A set read from GitHub also records the commit its tag pointed at. If the tag is later moved to another commit, `icons:add`, `icons:status` and `icons:migrate` refuse to read it until you pin the commit you trust on the set in `config/icons.php`, with `'commit' => '<40-character sha>'` next to `ref`. A pinned set is always fetched at that commit.
+
 ### Sets
 
 ```bash

@@ -124,7 +124,7 @@ class MigrateCommand extends Command
         // set lacks, or a file that changed since it was scanned, stops the
         // migration with the project as it was.
         try {
-            [$icons, $version] = $this->generate($plan, $sets, $target);
+            [$icons, $version, $commit] = $this->generate($plan, $sets, $target, $files);
             $rewritten = $rewriter->rewrite($plan->edits);
         } catch (InvalidArgumentException|RuntimeException $e) {
             $this->components->error($e->getMessage());
@@ -133,7 +133,7 @@ class MigrateCommand extends Command
             return self::FAILURE;
         }
 
-        $this->apply($plan, $icons, $version, $rewritten, $target, $files);
+        $this->apply($plan, $icons, $version, $commit, $rewritten, $target, $files);
 
         return self::SUCCESS;
     }
@@ -166,16 +166,16 @@ class MigrateCommand extends Command
     }
 
     /**
-     * Every icon the migration writes, and the release it was read at.
+     * Every icon the migration writes, and the release and commit it was read at.
      *
-     * @return array{0: array<string, array{contents: string, digest: string}>, 1: string|null}
+     * @return array{0: array<string, array{contents: string, digest: string}>, 1: string|null, 2: string|null}
      */
-    private function generate(MigrationPlan $plan, SetRepository $sets, Target $target): array
+    private function generate(MigrationPlan $plan, SetRepository $sets, Target $target, Filesystem $files): array
     {
         $generated = $plan->generated();
 
         if ($generated === []) {
-            return [[], null];
+            return [[], null, null];
         }
 
         $set = $sets->get($plan->to);
@@ -208,7 +208,10 @@ class MigrateCommand extends Command
             throw new RuntimeException("[{$set->name}] has no drawing for [".implode('], [', $missing).'], which the migration needs. Check the names in [icons.map] against the release the set pins.');
         }
 
-        return [$icons, $source->version()];
+        // Read again in `apply()`, which warns about what it ignores.
+        $this->guardRelease(Lockfile::read($files, $target->lockPath()), $set, $source);
+
+        return [$icons, $source->version(), $source->commit()];
     }
 
     /**
@@ -218,7 +221,7 @@ class MigrateCommand extends Command
      * @param  array<string, array{contents: string, digest: string}>  $icons
      * @param  array<string, string>  $rewritten
      */
-    private function apply(MigrationPlan $plan, array $icons, ?string $version, array $rewritten, Target $target, Filesystem $files): void
+    private function apply(MigrationPlan $plan, array $icons, ?string $version, ?string $commit, array $rewritten, Target $target, Filesystem $files): void
     {
         $lock = $this->readLockfile($files, $target);
 
@@ -228,7 +231,7 @@ class MigrateCommand extends Command
             $files->ensureDirectoryExists(dirname($path));
             $files->put($path, $icons[$file->name]['contents']);
 
-            $lock->put($file->name, $plan->to, $version, $icons[$file->name]['digest'], $file->drawing);
+            $lock->put($file->name, $plan->to, $version, $icons[$file->name]['digest'], $file->drawing, $commit);
         }
 
         foreach ($rewritten as $path => $contents) {

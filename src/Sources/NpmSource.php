@@ -49,6 +49,14 @@ final class NpmSource extends ArchiveSource
     }
 
     /**
+     * A package is a tarball, not a commit; the registry's hash is what pins it.
+     */
+    public function commit(): ?string
+    {
+        return null;
+    }
+
+    /**
      * Resolve the version, pull the tarball, and check it against the hash the
      * registry states for it.
      */

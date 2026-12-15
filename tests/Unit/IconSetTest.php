@@ -54,7 +54,14 @@ it('reads where a set comes from and the release it is pinned to', function () {
         ->npm->toBeNull()
         ->repo->toBe('lucide-icons/lucide')
         ->version->toBe('1.91.0')
-        ->path->toBe('icons');
+        ->path->toBe('icons')
+        ->commit->toBeNull();
+});
+
+it('reads the commit a repository set pins its ref to', function () {
+    $set = IconSet::fromArray('lucide', [...config('icons.sets.lucide'), 'commit' => str_repeat('ab', 20)]);
+
+    expect($set->commit)->toBe(str_repeat('ab', 20));
 });
 
 it('lists the sizes a style is drawn at, largest first', function () {
@@ -164,6 +171,8 @@ it('refuses a set it cannot read', function (mixed $definition, string $message)
     'a flatten that is not a boolean' => [['flatten' => 'yes', 'styles' => ['outline' => [24 => '{name}.svg']]], 'not true or false'],
     'a path that is not a name' => [['path' => ['icons'], 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [path] that is not a name'],
     'aliases that are not a path' => [['aliases' => true, 'styles' => ['outline' => [24 => '{name}.svg']]], 'has a [aliases] that is not a name'],
+    'a commit without a repo' => [['npm' => 'heroicons', 'version' => '2.2.0', 'commit' => str_repeat('a', 40), 'styles' => ['outline' => [24 => '{name}.svg']]], 'pins a [commit] without a [repo]'],
+    'a commit that is not a full sha' => [['repo' => 'lucide-icons/lucide', 'ref' => '1.91.0', 'commit' => 'abc123', 'styles' => ['outline' => [24 => '{name}.svg']]], 'not a full commit SHA'],
     'aliases that do not place the name' => [['aliases' => 'aliases.json', 'styles' => ['outline' => [24 => '{name}.svg']]], 'reads its aliases from [aliases.json], which does not place the name'],
 ]);
 

@@ -19,7 +19,10 @@ use Onelegdev\Icons\Sources\IconSource;
  * migration writes Lucide's `x` as the `x-mark` Flux asks for, also records
  * the set's own name for it.
  *
- * @phpstan-type Entry array{set: string, name?: string, version?: string, digest: string}
+ * A set read from a repository also records the commit, since a tag can be
+ * moved and the version alone would not show it.
+ *
+ * @phpstan-type Entry array{set: string, name?: string, version?: string, commit?: string, digest: string}
  */
 final class Lockfile
 {
@@ -59,6 +62,7 @@ final class Lockfile
                     'set' => $entry['set'],
                     'name' => $entry['name'] ?? null,
                     'version' => is_string($entry['version'] ?? null) ? $entry['version'] : null,
+                    'commit' => is_string($entry['commit'] ?? null) && preg_match('/^[0-9a-f]{40}$/', $entry['commit']) === 1 ? $entry['commit'] : null,
                     'digest' => $entry['digest'],
                 ], fn (?string $value): bool => $value !== null);
             } else {
@@ -111,8 +115,9 @@ final class Lockfile
      * a release of nothing.
      *
      * @param  string|null  $drawing  The set's own name for the drawing, where the icon is written under another.
+     * @param  string|null  $commit  The commit the drawing was cut from, where it came from a repository.
      */
-    public function put(string $name, string $set, ?string $version, string $digest, ?string $drawing = null): void
+    public function put(string $name, string $set, ?string $version, string $digest, ?string $drawing = null, ?string $commit = null): void
     {
         $entry = ['set' => $set];
 
@@ -124,9 +129,33 @@ final class Lockfile
             $entry['version'] = $version;
         }
 
+        // A version that is the commit already says it.
+        if ($commit !== null && $commit !== $version) {
+            $entry['commit'] = $commit;
+        }
+
         $entry['digest'] = $digest;
 
         $this->icons[$name] = $entry;
+    }
+
+    /**
+     * The commits recorded for one release of one set, which is more than one
+     * only where its tag was moved between runs.
+     *
+     * @return list<string>
+     */
+    public function commits(string $set, string $version): array
+    {
+        $commits = [];
+
+        foreach ($this->icons as $entry) {
+            if ($entry['set'] === $set && ($entry['version'] ?? null) === $version && isset($entry['commit'])) {
+                $commits[$entry['commit']] = true;
+            }
+        }
+
+        return array_keys($commits);
     }
 
     /**

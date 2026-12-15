@@ -120,6 +120,9 @@ final readonly class SetRepository
                 $offline,
                 $whole,
                 $set->flatten,
+                // The pin says what the set's own ref is, and nothing about
+                // another one asked for with --ref.
+                $version === null ? $set->commit : null,
             );
         }
 

@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Onelegdev\Icons\Lockfile;
 
 beforeEach(function () {
     $this->icons = $this->workspace().'/views/flux/icon';
@@ -59,11 +61,12 @@ function fakeRegistry(array $document, string $tarball): void
 /**
  * A set read from GitHub, shaped like the archive fixtures.
  */
-function githubSet(string $ref = 'v2.2.0'): void
+function githubSet(string $ref = 'v2.2.0', ?string $commit = null): void
 {
     config(['icons.sets.gh' => [
         'repo' => 'tailwindlabs/heroicons',
         'ref' => $ref,
+        'commit' => $commit,
         'path' => 'optimized',
         'notice' => 'Heroicons (https://heroicons.com), MIT licensed.',
         'styles' => [
@@ -282,11 +285,14 @@ it('fails a set it cannot read without failing the others', function () use ($sv
     expect($this->icons.'/check.blade.php')->toBeFile();
 });
 
-it('fetches one drawing at a time from a repository for the icons named', function () {
+it('fetches one drawing at a time from a repository for the icons named, at the commit the tag is', function () {
     githubSet();
 
+    $commit = '0123456789abcdef0123456789abcdef01234567';
+
     Http::fake([
-        'raw.githubusercontent.com/tailwindlabs/heroicons/v2.2.0/optimized/24/outline/check.svg' => Http::response('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 0"/></svg>'),
+        'api.github.com/repos/tailwindlabs/heroicons/commits/v2.2.0' => Http::response($commit),
+        "raw.githubusercontent.com/tailwindlabs/heroicons/{$commit}/optimized/24/outline/check.svg" => Http::response('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 0"/></svg>'),
         'raw.githubusercontent.com/*' => Http::response('', 404),
     ]);
 
@@ -294,10 +300,17 @@ it('fetches one drawing at a time from a repository for the icons named', functi
         ->expectsOutputToContain('gh v2.2.0')
         ->assertSuccessful();
 
-    // A tag is pinned as it is, so nothing asks the API which commit it is.
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'codeload.github.com') || str_contains($request->url(), 'api.github.com'));
+    // The tag is asked about once, then each of Heroicons' four cells.
+    Http::assertSentCount(5);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'codeload.github.com') || str_contains($request->url(), '/v2.2.0/'));
 
-    expect(file_get_contents($this->icons.'/check.blade.php'))->toContain('tailwindlabs/heroicons@v2.2.0.');
+    $lock = json_decode((string) file_get_contents($this->icons.'/.icons.lock.json'), true);
+    $meta = json_decode((string) file_get_contents($this->cache.'/gh/v2.2.0.json'), true);
+
+    expect($lock['check']['version'])->toBe('v2.2.0')
+        ->and($lock['check']['commit'])->toBe($commit)
+        ->and($meta['resolved'])->toBe($commit)
+        ->and(file_get_contents($this->icons.'/check.blade.php'))->toContain('tailwindlabs/heroicons@v2.2.0.');
 });
 
 it('reads a name the repository does not draw as a name the set does not draw', function () {
@@ -316,7 +329,7 @@ it('pins a branch as the commit it resolved to', function () {
     $commit = '9c8f0a1de2b34c5d6e7f8091a2b3c4d5e6f70819';
 
     Http::fake([
-        'raw.githubusercontent.com/tailwindlabs/heroicons/master/optimized/24/outline/check.svg' => Http::response('<svg viewBox="0 0 24 24" fill="none"><path d="M0 0"/></svg>'),
+        "raw.githubusercontent.com/tailwindlabs/heroicons/{$commit}/optimized/24/outline/check.svg" => Http::response('<svg viewBox="0 0 24 24" fill="none"><path d="M0 0"/></svg>'),
         'raw.githubusercontent.com/*' => Http::response('', 404),
         'api.github.com/repos/tailwindlabs/heroicons/commits/master' => Http::response($commit),
     ]);
@@ -389,4 +402,105 @@ it('writes nothing outside the directory it unpacks into', function () {
         ->and(file_exists('/etc/shape-escaped.svg'))->toBeFalse()
         ->and(is_link($this->cache.'/gh/master/optimized/link.svg'))->toBeFalse()
         ->and($this->icons.'/check.blade.php')->toBeFile();
+});
+
+/**
+ * A lockfile that read `gh` v2.2.0 when the tag pointed at another commit.
+ */
+function lockedAt(string $icons, string $commit): void
+{
+    if (! is_dir($icons)) {
+        mkdir($icons, 0777, true);
+    }
+
+    file_put_contents($icons.'/check.blade.php', '<svg></svg>');
+    file_put_contents($icons.'/.icons.lock.json', json_encode(['check' => [
+        'set' => 'gh',
+        'version' => 'v2.2.0',
+        'commit' => $commit,
+        'digest' => str_repeat('0', 64),
+    ]]));
+}
+
+it('refuses a tag that points at another commit than the lockfile recorded', function (string $command, array $arguments) {
+    githubSet();
+    lockedAt($this->icons, str_repeat('a', 40));
+
+    Http::fake([
+        'api.github.com/repos/tailwindlabs/heroicons/commits/v2.2.0' => Http::response(str_repeat('b', 40)),
+        'raw.githubusercontent.com/*' => Http::response('<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>'),
+    ]);
+
+    $this->artisan($command, $arguments)
+        ->expectsOutputToContain('The tag was moved')
+        ->assertFailed();
+
+    // Nothing was read from the commit nobody reviewed.
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'raw.githubusercontent.com'));
+
+    expect(json_decode((string) file_get_contents($this->icons.'/.icons.lock.json'), true)['check']['commit'])->toBe(str_repeat('a', 40));
+})->with([
+    'icons:add' => ['icons:add', ['icons' => ['gh.bell']]],
+    'icons:status --update' => ['icons:status', ['--update' => true]],
+]);
+
+it('reads a tag that moved once the config pins the commit it moved to', function () {
+    $commit = str_repeat('b', 40);
+
+    githubSet(commit: $commit);
+    lockedAt($this->icons, str_repeat('a', 40));
+
+    Http::fake([
+        "raw.githubusercontent.com/tailwindlabs/heroicons/{$commit}/optimized/24/outline/check.svg" => Http::response('<svg viewBox="0 0 24 24" fill="none"><path d="M0 0"/></svg>'),
+        'raw.githubusercontent.com/*' => Http::response('', 404),
+    ]);
+
+    $this->artisan('icons:status', ['--update' => true])->assertSuccessful();
+
+    // The pin is the commit, so nobody is asked which commit the tag is.
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'api.github.com'));
+
+    $lock = json_decode((string) file_get_contents($this->icons.'/.icons.lock.json'), true);
+
+    expect($lock['check']['version'])->toBe('v2.2.0')
+        ->and($lock['check']['commit'])->toBe($commit)
+        ->and($this->cache.'/gh/'.$commit.'.json')->toBeFile();
+});
+
+it('refuses an archive cut from another commit than the one pinned', function () {
+    $pinned = str_repeat('c', 40);
+
+    githubSet(commit: $pinned);
+
+    Http::fake(["codeload.github.com/tailwindlabs/heroicons/tar.gz/{$pinned}" => Http::response((string) file_get_contents(fixture('archives/github-heroicons.tar.gz')))]);
+
+    $this->artisan('icons:add', ['--set' => 'gh'])
+        ->expectsOutputToContain('not the pinned commit')
+        ->assertFailed();
+});
+
+it('refuses to top up a cache from another commit than the tag was when it was filled', function () {
+    githubSet();
+
+    // A drawing fetched on its own while v2.2.0 pointed elsewhere.
+    mkdir($this->cache.'/gh/v2.2.0/optimized/24/outline', 0777, true);
+    file_put_contents($this->cache.'/gh/v2.2.0/optimized/24/outline/bell.svg', '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>');
+    file_put_contents($this->cache.'/gh/v2.2.0.json', json_encode(['repo' => 'tailwindlabs/heroicons', 'ref' => 'v2.2.0', 'resolved' => str_repeat('a', 40), 'complete' => false]));
+
+    Http::fake(['codeload.github.com/tailwindlabs/heroicons/tar.gz/v2.2.0' => Http::response((string) file_get_contents(fixture('archives/github-heroicons.tar.gz')))]);
+
+    $this->artisan('icons:add', ['--set' => 'gh'])
+        ->expectsOutputToContain('when it was cached')
+        ->assertFailed();
+
+    expect($this->cache.'/gh/v2.2.0/optimized/24/solid/check.svg')->not->toBeFile();
+});
+
+it('drops a recorded commit that is not a commit', function () {
+    @mkdir($this->workspace(), 0777, true);
+
+    file_put_contents($this->workspace().'/lock.json', json_encode(['bell' => ['set' => 'gh', 'version' => 'v2.2.0', 'commit' => '../nope', 'digest' => str_repeat('0', 64)]]));
+
+    expect(Lockfile::read(new Filesystem, $this->workspace().'/lock.json')->get('bell'))
+        ->not->toHaveKey('commit');
 });

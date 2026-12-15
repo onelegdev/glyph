@@ -45,4 +45,10 @@ interface IconSource
      * is not a release of anything.
      */
     public function version(): ?string;
+
+    /**
+     * The commit these drawings were cut from, where they come from a
+     * repository and it is known. A tag can be moved, and this cannot.
+     */
+    public function commit(): ?string;
 }

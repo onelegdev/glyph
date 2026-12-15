@@ -163,6 +163,8 @@ class AddCommand extends Command
                 $set = $sets->get($name);
                 $source = $sets->source($set, $this->text('from'), $this->text('ref'), (bool) $this->option('offline'));
 
+                $this->guardRelease($lock, $set, $source);
+
                 foreach ($names as $icon) {
                     if (! $this->add($set, $source, $icon, $target, $files, $lock)) {
                         $status = self::FAILURE;
@@ -191,6 +193,8 @@ class AddCommand extends Command
             $source = $sets->source($set, $this->text('from'), $this->text('ref'), (bool) $this->option('offline'), whole: true);
 
             $names = spin(fn (): array => $set->names($source), "Reading the [{$set->name}] icons...");
+
+            $this->guardRelease($lock, $set, $source);
         } catch (InvalidArgumentException|RuntimeException $e) {
             $this->components->error($e->getMessage());
 
@@ -293,7 +297,7 @@ class AddCommand extends Command
 
         $version = $source->version();
 
-        $lock->put($name, $set->name, $version, Lockfile::digest($source, $cells));
+        $lock->put($name, $set->name, $version, Lockfile::digest($source, $cells), commit: $source->commit());
 
         $this->written++;
 

@@ -71,7 +71,9 @@ return [
     | A set is fetched either from npm (`npm`, `version` and `path`) or from a
     | GitHub repository (`repo`, `ref` and `path`). The version is pinned on
     | purpose: sets rename icons between releases, so an unpinned set would let
-    | a name that works today stop resolving without any error.
+    | a name that works today stop resolving without any error. A tag can be
+    | moved, so a repository set may also pin `commit`, the full SHA the tag
+    | must be; it is then fetched at that commit.
     |
     | `styles` maps `outline` and `solid` to the drawing each has at each pixel
     | size. Flux's `outline` and `solid` variants read the 24px drawings, `mini`

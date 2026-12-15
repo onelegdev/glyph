@@ -394,6 +394,14 @@ abstract class ArchiveSource implements IconSource
     }
 
     /**
+     * What tells one release's cache from another's: the reference asked for.
+     */
+    protected function cacheKey(): string
+    {
+        return $this->reference;
+    }
+
+    /**
      * Where this set at this release is cached.
      *
      * A branch name can hold a slash and `--ref` can say `..`, so the reference
@@ -401,7 +409,7 @@ abstract class ArchiveSource implements IconSource
      */
     protected function root(): string
     {
-        $reference = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $this->reference), '.') ?: '-';
+        $reference = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $this->cacheKey()), '.') ?: '-';
 
         return rtrim($this->base, '/')."/{$this->set}/{$reference}";
     }

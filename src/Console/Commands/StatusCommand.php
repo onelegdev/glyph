@@ -196,6 +196,8 @@ class StatusCommand extends Command
             $set = $sets->get($name);
             $source = $sets->source($set, $from, $this->text('ref'), (bool) $this->option('offline'));
             $against = $source->version() ?? 'a directory';
+
+            $this->guardRelease($lock, $set, $source);
         } catch (InvalidArgumentException|RuntimeException $e) {
             $this->components->twoColumnDetail("<options=bold>{$name}</>", '<fg=red>not checked</>');
             $this->components->error($e->getMessage());
@@ -293,7 +295,7 @@ class StatusCommand extends Command
 
         $files->put($target->path($icon), $target->render($set, $source, $cells, $this->map->concept($set->name, $drawing)?->class));
 
-        $lock->put($icon, $set->name, $source->version(), $digest, $drawing);
+        $lock->put($icon, $set->name, $source->version(), $digest, $drawing, $source->commit());
 
         $this->updated++;
 

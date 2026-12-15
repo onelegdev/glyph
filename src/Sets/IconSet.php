@@ -30,6 +30,7 @@ final class IconSet
      * @param  non-empty-array<string, non-empty-array<int, non-empty-list<string>>>  $styles  Style, then the sizes it is drawn at, each a list of candidate patterns.
      * @param  string|null  $version  The npm version, or the ref a repository is read at.
      * @param  string|null  $aliases  Where the set records the names an icon used to have, with `{name}` in it.
+     * @param  string|null  $commit  The commit a repository's ref must be, where the config pins one.
      */
     private function __construct(
         public readonly string $name,
@@ -41,6 +42,7 @@ final class IconSet
         public readonly string $path = '',
         public readonly bool $flatten = false,
         public readonly ?string $aliases = null,
+        public readonly ?string $commit = null,
     ) {}
 
     /**
@@ -95,6 +97,19 @@ final class IconSet
             default => null,
         };
 
+        // A tag can be moved to another commit, and the ref alone would not
+        // say so. A commit pins what the tag means, and only a repository has
+        // one to pin.
+        $commit = self::text($name, $definition, 'commit');
+
+        if ($commit !== null && $repo === null) {
+            throw new InvalidArgumentException("Icon set [{$name}] pins a [commit] without a [repo]. Only a set read from a repository has a commit to pin.");
+        }
+
+        if ($commit !== null && preg_match('/^[0-9a-f]{40}$/', $commit) !== 1) {
+            throw new InvalidArgumentException("Icon set [{$name}] pins the [commit] [{$commit}], which is not a full commit SHA. Give all 40 hex characters, in lower case.");
+        }
+
         $flatten = $definition['flatten'] ?? false;
 
         if (! is_bool($flatten)) {
@@ -119,6 +134,7 @@ final class IconSet
             trim(self::text($name, $definition, 'path') ?? '', '/'),
             $flatten,
             $aliases,
+            $commit,
         );
     }
 

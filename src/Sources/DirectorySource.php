@@ -58,6 +58,11 @@ final readonly class DirectorySource implements IconSource
         return null;
     }
 
+    public function commit(): ?string
+    {
+        return null;
+    }
+
     /**
      * A path inside the set, resolved against the root. The `rtrim` lets
      * `names('')` mean the root itself.
