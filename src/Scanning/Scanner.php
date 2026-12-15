@@ -112,9 +112,15 @@ final readonly class Scanner
         // blanked rather than cut, so every offset is still the file's own.
         $source = (string) preg_replace_callback(
             '/\{\{--.*?--\}\}/s',
-            fn (array $comment): string => (string) preg_replace('/[^\n]/', ' ', $comment[0]),
+            fn (array $comment): string => self::blank($comment[0]),
             $source,
         );
+
+        // Nor do PHP comments run, in a file that is PHP rather than a view:
+        // a config file's docblock can show `'icon' => 'home'` as an example.
+        if (! str_ends_with($file, '.blade.php')) {
+            $source = self::withoutPhpComments($source);
+        }
 
         $references = [];
 
@@ -405,5 +411,35 @@ final readonly class Scanner
         $path = str_replace('\\', '/', $path);
 
         return $path === '/' ? $path : rtrim($path, '/');
+    }
+
+    /**
+     * PHP source with every comment blanked, as PHP's own tokenizer finds
+     * them, so `//` in a string is not taken for one.
+     */
+    private static function withoutPhpComments(string $source): string
+    {
+        $offset = 0;
+
+        foreach (token_get_all($source) as $token) {
+            $text = is_array($token) ? $token[1] : $token;
+
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                $source = substr_replace($source, self::blank($text), $offset, strlen($text));
+            }
+
+            $offset += strlen($text);
+        }
+
+        return $source;
+    }
+
+    /**
+     * Text with all but its line breaks turned to spaces, so what follows it
+     * keeps its offset and its line.
+     */
+    private static function blank(string $text): string
+    {
+        return (string) preg_replace('/[^\n]/', ' ', $text);
     }
 }

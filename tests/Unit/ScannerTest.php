@@ -16,9 +16,9 @@ use Onelegdev\Glyph\Scanning\Scanner;
  *
  * @return list<array{0: string, 1: string|null, 2: int}>
  */
-function scanned(string $source): array
+function scanned(string $source, string $file = 'view.blade.php'): array
 {
-    $references = (new Scanner(new Filesystem))->references($source, 'view.blade.php');
+    $references = (new Scanner(new Filesystem))->references($source, $file);
 
     foreach ($references as $reference) {
         if ($reference->name !== null) {
@@ -186,6 +186,38 @@ it('skips Blade comments and still counts their lines', function () {
     expect(scanned($source))->toBe([
         ['component', 'check', 3],
     ]);
+});
+
+it('skips PHP comments in a PHP file and still counts their lines', function () {
+    $source = <<<'PHP'
+        <?php
+
+        // ['icon' => 'x-mark'],
+        # ['icon' => 'plus'],
+        /*
+         * Navigation, like 'icon' => 'home'.
+         */
+        return [
+            ['icon' => 'check'], // ['icon' => 'cog']
+        ];
+        PHP;
+
+    expect(scanned($source, 'config/navigation.php'))->toBe([
+        ['array', 'check', 9],
+    ]);
+});
+
+it('reads what looks like a PHP comment in a view as the view', function () {
+    expect(scanned("<a href=\"//example.test\"><flux:icon.check /></a>\n# <flux:icon.plus />"))->toBe([
+        ['component', 'check', 1],
+        ['component', 'plus', 2],
+    ]);
+});
+
+it('finds no icon in the config the package ships', function () {
+    $config = dirname(__DIR__, 2).'/config/glyph.php';
+
+    expect(scanned((string) file_get_contents($config), $config))->toBe([]);
 });
 
 it('scans the PHP files under a directory and records the icon files apart', function () {
