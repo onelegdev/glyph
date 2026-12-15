@@ -201,6 +201,13 @@ final readonly class Drawing
             $name = self::attributeName($attribute, $element, $label);
             $value = $attribute->value;
 
+            // Paint and masks are read as CSS, where `\72` is an `r`, so a
+            // backslash can spell a `url()` the check below never sees. No
+            // drawing in any shipped set holds one.
+            if (str_contains($value, '\\')) {
+                self::refuse($label, "a backslash in the [{$name}] attribute, which CSS reads as an escape");
+            }
+
             if ($name === 'href' && preg_match('/^#[A-Za-z_][\w.-]*$/', $value) !== 1) {
                 self::refuse($label, "a link to [{$value}], which is not part of the drawing");
             }

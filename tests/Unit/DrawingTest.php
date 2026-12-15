@@ -117,6 +117,8 @@ it('refuses a drawing that would run once it is in a Blade file', function (stri
     'link to a fragment elsewhere' => ['<svg><use href="a.svg#p"/></svg>', 'a link to [a.svg#p]'],
     'paint with a space' => ['<svg><path fill="url( https://evil.test/a.svg#a)" d="M0 0"/></svg>', 'a reference to [url( https://evil.test/a.svg#a)]'],
     'paint in upper case' => ['<svg><path fill="URL(https://evil.test/a.svg#a)" d="M0 0"/></svg>', 'a reference to [URL(https://evil.test/a.svg#a)]'],
+    'paint behind a css escape' => ['<svg><path fill="u\72l(https://evil.test/a.svg#a)" d="M0 0"/></svg>', 'a backslash in the [fill] attribute'],
+    'mask behind a css escape' => ['<svg><g mask="\75rl(/logout)"><path d="M0 0"/></g></svg>', 'a backslash in the [mask] attribute'],
     'blade in a value' => ['<svg><path d="{{ $user }}"/></svg>', 'Blade output'],
     'blade in a cdata title' => ['<svg><title><![CDATA[{{ $user }}]]></title></svg>', 'Blade output'],
     'encoded directive' => ['<svg><title>&#64;php system("id") &#64;endphp</title></svg>', 'a Blade directive'],
