@@ -76,8 +76,12 @@ final class Changeset
 
         try {
             foreach ([...array_keys($staged), ...array_keys($this->deletes)] as $path) {
+                // Recorded once it is aside, and not before: a file that could
+                // not be moved is still where it was, with nothing to put back.
                 if ($this->files->exists($path)) {
-                    $this->move($path, $moved[$path] = $this->aside($path, 'old'));
+                    $this->move($path, $aside = $this->aside($path, 'old'));
+
+                    $moved[$path] = $aside;
                 }
 
                 if (isset($staged[$path])) {

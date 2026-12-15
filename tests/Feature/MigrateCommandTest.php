@@ -842,3 +842,21 @@ it('puts back what it changed when a file cannot be moved into place halfway', f
     expect(snapshotOf($project))->toBe($before)
         ->and(config('glyph.set'))->toBe('hero');
 });
+
+it('says nothing was changed when a file it changes cannot be moved aside', function () {
+    $project = copiedKit('starter-kit', $this->workspace());
+    $before = snapshotOf($project);
+
+    // The sidebar is moved aside before its new copy is moved in.
+    app()->instance(Filesystem::class, failingFilesystem(move: fn (string $target): bool => str_contains($target, '/.sidebar.blade.php.') && str_ends_with($target, '.old')));
+
+    $this->artisan('glyph:migrate', toLucide($project))
+        ->expectsConfirmation('Migrate the project to [lucide]?', 'yes')
+        ->expectsOutputToContain('sidebar.blade.php')
+        ->expectsOutputToContain('Nothing was changed.')
+        ->doesntExpectOutputToContain('could not all be undone')
+        ->assertFailed();
+
+    expect(snapshotOf($project))->toBe($before)
+        ->and(config('glyph.set'))->toBe('hero');
+});
