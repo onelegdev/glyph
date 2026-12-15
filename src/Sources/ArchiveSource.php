@@ -201,13 +201,47 @@ abstract class ArchiveSource implements IconSource
 
             $this->unpack($archive, $staging);
 
-            $this->replace($root, $staging);
+            // Moving in and recording it is one step under the lock, read
+            // again inside it: a run that finished first has filled the cache
+            // with the same release, and this one keeps that copy.
+            $this->locked(function () use ($root, $staging, $resolved): void {
+                $this->meta = null;
+
+                if ($this->complete()) {
+                    return;
+                }
+
+                $this->replace($root, $staging);
+                $this->record($resolved, complete: true);
+            });
         } finally {
             $this->discard($archive);
             $this->files->deleteDirectory($staging);
         }
+    }
 
-        $this->remember($resolved, complete: true);
+    /**
+     * Run a change to the cache while no other run changes it.
+     *
+     * An exclusive `flock` on a file beside the cache, held only for the move
+     * and the record: the downloads themselves run side by side.
+     */
+    private function locked(callable $change): void
+    {
+        $this->files->ensureDirectoryExists(dirname($this->root()));
+
+        $handle = fopen($this->root().'.lock', 'c');
+
+        if ($handle === false || ! flock($handle, LOCK_EX)) {
+            throw new RuntimeException("Could not lock the cache of [{$this->set}] at [{$this->root()}].");
+        }
+
+        try {
+            $change();
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
     }
 
     /**
@@ -396,6 +430,19 @@ abstract class ArchiveSource implements IconSource
      * Record what the cache now holds, so a later run knows without looking.
      */
     protected function remember(?string $resolved, bool $complete): void
+    {
+        $this->locked(function () use ($resolved, $complete): void {
+            // A whole set another run put in place meanwhile stays whole.
+            $this->meta = null;
+
+            $this->record($resolved, $complete || $this->complete());
+        });
+    }
+
+    /**
+     * Write the record, with the lock already held.
+     */
+    private function record(?string $resolved, bool $complete): void
     {
         $this->ignore();
 

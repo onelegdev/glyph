@@ -342,8 +342,34 @@ it('replaces drawings fetched one at a time with the whole set, and leaves nothi
         ->expectsConfirmation('Add another icon?', 'no')
         ->assertSuccessful();
 
-    expect(array_map(basename(...), glob($this->cache.'/gh/*')))->toBe(['master', 'master.json'])
+    expect(array_map(basename(...), glob($this->cache.'/gh/*')))->toBe(['master', 'master.json', 'master.lock'])
         ->and($this->cache.'/gh/master/optimized/24/solid/check.svg')->toBeFile();
+});
+
+it('keeps the set another run put in place while this one was fetching', function () {
+    githubSet('master');
+
+    $root = $this->cache.'/gh/master';
+    $commit = '9c8f0a1de2b34c5d6e7f8091a2b3c4d5e6f70819';
+    $archive = (string) file_get_contents(fixture('archives/github-heroicons.tar.gz'));
+
+    // The other run finishes while this one's download is in flight.
+    Http::fake(['codeload.github.com/tailwindlabs/heroicons/tar.gz/master' => function () use ($root, $commit, $archive) {
+        mkdir($root.'/optimized/24/solid', 0777, true);
+        file_put_contents($root.'/optimized/24/solid/check.svg', '<svg viewBox="0 0 24 24"><path d="M2 2"/></svg>');
+        file_put_contents($root.'.json', json_encode(['repo' => 'tailwindlabs/heroicons', 'ref' => 'master', 'resolved' => $commit, 'complete' => true]));
+
+        return Http::response($archive);
+    }]);
+
+    $this->artisan('icons:add', ['--set' => 'gh'])
+        ->expectsSearch('Which gh icon?', search: 'che', answers: ['check'], answer: 'check')
+        ->expectsConfirmation('Add another icon?', 'no')
+        ->assertSuccessful();
+
+    expect(file_get_contents($root.'/optimized/24/solid/check.svg'))->toContain('M2 2')
+        ->and($root.'/LICENSE')->not->toBeFile()
+        ->and(array_map(basename(...), glob($this->cache.'/gh/*')))->toBe(['master', 'master.json', 'master.lock']);
 });
 
 it('keeps the cache out of git', function () use ($svg) {
