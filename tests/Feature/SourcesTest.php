@@ -175,7 +175,36 @@ it('refuses an archive that does not match the hash the registry states', functi
         ->expectsOutputToContain('does not match the integrity hash')
         ->assertFailed();
 
-    expect($this->icons.'/bell.blade.php')->not->toBeFile();
+    expect($this->icons.'/bell.blade.php')->not->toBeFile()
+        ->and(glob($this->cache.'/pub/*'))->toBe([]);
+});
+
+it('leaves no archive behind when the registry will not serve the tarball', function () use ($svg) {
+    [$document] = publishedSet(['icons/outline/bell.svg' => $svg]);
+
+    Http::fake([
+        'registry.npmjs.org/@acme%2ficons' => Http::response($document),
+        'registry.npmjs.org/@acme/icons/-/*' => Http::response('Service Unavailable', 503),
+    ]);
+
+    $this->artisan('icons:add', ['icons' => ['pub.bell']])
+        ->expectsOutputToContain('the registry answered 503')
+        ->assertFailed();
+
+    expect(glob($this->cache.'/pub/*'))->toBe([]);
+});
+
+it('leaves no archive behind when GitHub will not serve the tarball', function () {
+    githubSet('master');
+    config(['icons.sets.gh.flatten' => true]);
+
+    Http::fake(['codeload.github.com/*' => Http::response('Not Found', 404)]);
+
+    $this->artisan('icons:add', ['icons' => ['gh.check']])
+        ->expectsOutputToContain('GitHub answered 404')
+        ->assertFailed();
+
+    expect(glob($this->cache.'/gh/*'))->toBe([]);
 });
 
 it('checks the sha1 shasum when the registry states no sha512 integrity', function (string $shasum, bool $passes) use ($svg) {

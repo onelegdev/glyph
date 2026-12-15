@@ -91,17 +91,19 @@ final class GitHubSource extends ArchiveSource
     {
         $at = $this->pinned ?? $this->reference;
 
+        // Streamed to disk rather than held as a string: a repository's
+        // archive is the whole project, not just the set.
+        $this->files->ensureDirectoryExists(dirname($archive));
+
         $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
             ->timeout(120)
             ->retry(3, 200, throw: false)
+            ->sink($archive)
             ->get("https://codeload.github.com/{$this->repo}/tar.gz/".self::encode($at));
 
         if (! $response->successful()) {
             throw new RuntimeException("Could not fetch [{$this->set}] from [{$this->repo}] at [{$at}]: GitHub answered {$response->status()}.");
         }
-
-        $this->files->ensureDirectoryExists(dirname($archive));
-        $this->files->put($archive, $response->body());
 
         $commit = $this->cutFrom($archive);
 

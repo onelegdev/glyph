@@ -65,21 +65,21 @@ final class NpmSource extends ArchiveSource
     {
         [$version, $url, $algorithm, $digest] = $this->locate();
 
+        // Streamed to disk rather than held as a string: a large package
+        // would otherwise sit in memory once per copy of its bytes.
+        $this->files->ensureDirectoryExists(dirname($archive));
+
         $response = Http::withHeaders(['User-Agent' => 'onelegdev/icons'])
             ->timeout(120)
             ->retry(3, 200, throw: false)
+            ->sink($archive)
             ->get($url);
 
         if (! $response->successful()) {
             throw new RuntimeException("Could not fetch [{$this->set}] from [{$this->package}@{$version}]: the registry answered {$response->status()}.");
         }
 
-        $body = $response->body();
-
-        $this->verify($body, $version, $algorithm, $digest);
-
-        $this->files->ensureDirectoryExists(dirname($archive));
-        $this->files->put($archive, $body);
+        $this->verify($archive, $version, $algorithm, $digest);
 
         return $version;
     }
@@ -164,18 +164,18 @@ final class NpmSource extends ArchiveSource
     }
 
     /**
-     * Check the bytes against the hash the registry published for them.
+     * Check the downloaded file against the hash the registry published for it.
      *
      * Everything downstream writes these bytes into an application, so a
      * mismatch stops the run.
      *
      * @param  'sha512'|'sha1'  $algorithm
      */
-    private function verify(string $body, string $version, string $algorithm, string $digest): void
+    private function verify(string $archive, string $version, string $algorithm, string $digest): void
     {
         $actual = $algorithm === 'sha512'
-            ? base64_encode(hash('sha512', $body, true))
-            : hash('sha1', $body);
+            ? base64_encode((string) hash_file('sha512', $archive, true))
+            : (string) hash_file('sha1', $archive);
 
         if ($digest === '' || ! hash_equals($digest, $actual)) {
             throw new RuntimeException("The archive for [{$this->package}@{$version}] does not match the integrity hash the registry states for it, so [{$this->set}] was not unpacked.");
