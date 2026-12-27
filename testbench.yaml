@@ -1,4 +1,4 @@
-laravel: '@testbench'
+laravel: "@testbench"
 
 providers:
   - Onelegdev\Glyph\GlyphServiceProvider
@@ -11,7 +11,7 @@ seeders:
   - Workbench\Database\Seeders\DatabaseSeeder
 
 workbench:
-  start: '/'
+  start: "/docs"
   install: true
   health: false
   discovers:
